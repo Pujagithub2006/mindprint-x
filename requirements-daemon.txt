@@ -1,0 +1,13 @@
+# MindPrint X — Endpoint daemon dependencies (Windows workstation agent)
+# Install on top of requirements.txt on each protected endpoint.
+-r requirements.txt
+pynput>=1.7.6
+pystray>=0.19.5
+Pillow>=10.0
+opencv-python>=4.8
+mediapipe>=0.10
+sounddevice>=0.4.6
+librosa>=0.10
+# Optional: post-quantum crypto (ML-KEM-1024 / ML-DSA-65). Falls back to
+# X25519+Ed25519 automatically if unavailable.
+# liboqs-python>=0.12

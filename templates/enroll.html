@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindPrint X — Enrollment</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#0a0e1a;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;overflow:hidden}
+        body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 20% 50%,rgba(88,80,236,.15) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,rgba(124,58,237,.12) 0%,transparent 50%);animation:bgShift 20s ease-in-out infinite alternate;z-index:-1}
+        @keyframes bgShift{0%{transform:translate(0,0)}100%{transform:translate(-5%,3%)}}
+        .container{background:rgba(15,20,40,.85);backdrop-filter:blur(24px);border:1px solid rgba(88,80,236,.2);border-radius:24px;box-shadow:0 32px 80px rgba(0,0,0,.6);padding:48px 44px;max-width:520px;width:100%;position:relative}
+        .container::before{content:'';position:absolute;inset:-1px;border-radius:25px;padding:1px;background:linear-gradient(135deg,rgba(88,80,236,.4),transparent 40%,transparent 60%,rgba(56,189,248,.3));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+        h1{font-size:28px;font-weight:800;text-align:center;background:linear-gradient(135deg,#a78bfa,#818cf8,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px}
+        .logo-icon{font-size:48px;display:block;text-align:center;margin-bottom:12px;filter:drop-shadow(0 0 20px rgba(88,80,236,.5))}
+        .version{text-align:center;color:rgba(148,163,184,.7);font-size:13px;font-weight:500;margin-bottom:36px;letter-spacing:.5px}
+        .step-indicator{display:flex;gap:10px;margin-bottom:32px}
+        .step-pill{flex:1;text-align:center;padding:10px 0;border-radius:12px;font-size:13px;font-weight:600;color:rgba(148,163,184,.5);background:rgba(30,41,59,.5);border:1px solid rgba(51,65,85,.3);transition:all .4s}
+        .step-pill.active{color:#e0e7ff;background:rgba(88,80,236,.2);border-color:rgba(88,80,236,.5);box-shadow:0 0 20px rgba(88,80,236,.15)}
+        .step-pill.completed{color:#6ee7b7;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)}
+        .step{display:none;animation:fadeIn .5s ease}
+        .step.active{display:block}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        label{display:block;margin-bottom:8px;color:#94a3b8;font-weight:500;font-size:14px}
+        input[type="text"]{width:100%;padding:14px 18px;background:rgba(15,23,42,.8);border:1.5px solid rgba(51,65,85,.5);border-radius:12px;color:#e2e8f0;font-size:16px;font-family:'Inter',sans-serif;transition:all .3s;outline:none}
+        input[type="text"]:focus{border-color:rgba(88,80,236,.6);box-shadow:0 0 0 3px rgba(88,80,236,.15)}
+        input[type="text"]::placeholder{color:rgba(100,116,139,.6)}
+        .btn{width:100%;padding:15px 24px;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:all .3s}
+        .btn-primary{background:linear-gradient(135deg,#5850ec,#6d5ce7);color:#fff;box-shadow:0 4px 16px rgba(88,80,236,.3)}
+        .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(88,80,236,.45)}
+        .btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+        .btn-agree{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 4px 16px rgba(16,185,129,.3)}
+        .btn-agree:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(16,185,129,.45)}
+        .btn-cancel{background:transparent;color:#94a3b8;border:1.5px solid rgba(51,65,85,.5);margin-top:12px}
+        .btn-cancel:hover{background:rgba(51,65,85,.3);color:#e2e8f0}
+        .consent-card{background:rgba(30,41,59,.6);border:1px solid rgba(245,158,11,.25);border-radius:16px;padding:28px 24px;margin-bottom:28px}
+        .consent-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+        .consent-icon{width:44px;height:44px;border-radius:12px;background:rgba(245,158,11,.15);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+        .consent-title{font-size:17px;font-weight:700;color:#fbbf24}
+        .consent-body{color:#cbd5e1;font-size:14.5px;line-height:1.7}
+        .consent-body strong{color:#f1f5f9;font-weight:600}
+        .consent-checklist{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:10px}
+        .consent-checklist li{display:flex;align-items:flex-start;gap:10px;color:#94a3b8;font-size:13.5px;line-height:1.5}
+        .consent-checklist li::before{content:'›';color:#fbbf24;font-weight:800;font-size:18px;line-height:1.2;flex-shrink:0}
+        .success-container{text-align:center;padding:20px 0}
+        .success-icon-wrap{width:88px;height:88px;border-radius:50%;background:rgba(16,185,129,.12);border:2px solid rgba(16,185,129,.3);display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 24px;animation:scaleIn .5s ease}
+        @keyframes scaleIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+        .success-title{font-size:22px;font-weight:700;color:#6ee7b7;margin-bottom:12px}
+        .success-message{color:#94a3b8;font-size:15px;line-height:1.7;margin-bottom:8px}
+        .success-detail{display:inline-block;margin-top:16px;padding:10px 20px;background:rgba(88,80,236,.1);border:1px solid rgba(88,80,236,.25);border-radius:10px;color:#a78bfa;font-size:13px;font-weight:600}
+        .success-footer{margin-top:28px;color:rgba(148,163,184,.5);font-size:13px}
+        .status-msg{padding:12px 16px;border-radius:10px;font-size:14px;font-weight:500;margin-bottom:20px;text-align:center}
+        .status-msg.error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#fca5a5}
+        .spinner{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .form-group{margin-bottom:24px}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="logo-icon">🔐</span>
+        <h1>MindPrint Enrollment</h1>
+        <div class="version">MindPrint X v8.0 — Daemon-Native Provisioning</div>
+
+        <div class="step-indicator">
+            <div class="step-pill active" id="indicator-1">1. Identity</div>
+            <div class="step-pill" id="indicator-2">2. Consent</div>
+        </div>
+
+        <!-- Step 1: User ID -->
+        <div class="step active" id="step1">
+            <div class="form-group">
+                <label for="userId">Choose a unique User ID</label>
+                <input type="text" id="userId" placeholder="e.g. YashK" autocomplete="off" />
+            </div>
+            <div id="step1Error" class="status-msg error" style="display:none;"></div>
+            <button class="btn btn-primary" id="nextBtn" onclick="checkUserId()">Continue →</button>
+        </div>
+
+        <!-- Step 2: Consent Warning -->
+        <div class="step" id="step2">
+            <div class="consent-card">
+                <div class="consent-header">
+                    <div class="consent-icon">⚠️</div>
+                    <div class="consent-title">Core Training Required</div>
+                </div>
+                <div class="consent-body">
+                    <p>MindPrintX will now start in the background for a <strong>10-minute Core Training phase</strong>.</p>
+                    <ul class="consent-checklist">
+                        <li>You must <strong>be yourself</strong> and do your normal work.</li>
+                        <li>Do <strong>not</strong> leave the workstation during training.</li>
+                        <li>Typing, cursor, blink, and voice patterns will be passively captured.</li>
+                        <li>No scores will be evaluated — this is a silent learning phase.</li>
+                        <li>After training completes, continuous authentication activates automatically.</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="step2Error" class="status-msg error" style="display:none;"></div>
+            <button class="btn btn-agree" id="agreeBtn" onclick="agreeAndEnroll()">✓ I Agree — Start Training</button>
+            <button class="btn btn-cancel" onclick="goToStep(1)">← Go Back</button>
+        </div>
+
+        <!-- Step 3: Success -->
+        <div class="step" id="step3">
+            <div class="success-container">
+                <div class="success-icon-wrap">✓</div>
+                <div class="success-title">Training Initiated</div>
+                <div class="success-message">
+                    MindPrintX daemon is now running in the background.<br>
+                    It will silently learn your behavioral patterns for ~10 minutes.
+                </div>
+                <div class="success-detail" id="securityBadge"></div>
+                <div class="success-footer">You may close this window and continue your normal work.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userId = '';
+
+        function goToStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+            document.querySelectorAll('.step-pill').forEach((pill, i) => {
+                pill.classList.remove('active', 'completed');
+                if (i + 1 < step) pill.classList.add('completed');
+                else if (i + 1 === step) pill.classList.add('active');
+            });
+            document.querySelectorAll('.status-msg').forEach(m => m.style.display = 'none');
+        }
+
+        async function checkUserId() {
+            const input = document.getElementById('userId').value.trim();
+            const errorEl = document.getElementById('step1Error');
+            const btn = document.getElementById('nextBtn');
+            errorEl.style.display = 'none';
+
+            if (!input || input.length < 2) {
+                errorEl.textContent = 'User ID must be at least 2 characters.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Checking...';
+
+            try {
+                const resp = await fetch('/api/check_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: input })
+                });
+                const data = await resp.json();
+
+                if (data.exists) {
+                    errorEl.textContent = 'This User ID is already taken. Choose another.';
+                    errorEl.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = 'Continue →';
+                    return;
+                }
+
+                userId = input;
+                btn.disabled = false;
+                btn.textContent = 'Continue →';
+                goToStep(2);
+            } catch (err) {
+                errorEl.textContent = 'Connection error: ' + err.message;
+                errorEl.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Continue →';
+            }
+        }
+
+        async function agreeAndEnroll() {
+            const errorEl = document.getElementById('step2Error');
+            const btn = document.getElementById('agreeBtn');
+            errorEl.style.display = 'none';
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Generating keys & launching daemon...';
+
+            try {
+                const resp = await fetch('/api/enroll', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await resp.json();
+
+                if (!data.success) {
+                    errorEl.textContent = data.message || 'Enrollment failed.';
+                    errorEl.style.display = 'block';
+                    btn.disabled = false;
+                    btn.innerHTML = '✓ I Agree — Start Training';
+                    return;
+                }
+
+                document.getElementById('securityBadge').textContent = data.security || 'Quantum-Safe';
+                goToStep(3);
+            } catch (err) {
+                errorEl.textContent = 'Connection error: ' + err.message;
+                errorEl.style.display = 'block';
+                btn.disabled = false;
+                btn.innerHTML = '✓ I Agree — Start Training';
+            }
+        }
+
+        document.getElementById('userId').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); checkUserId(); }
+        });
+    </script>
+</body>
+</html>

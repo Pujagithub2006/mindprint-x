@@ -1,0 +1,25 @@
+# Environments
+mp_env/
+
+# Python Internals
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Databases & Biometric Data (Explicit Blocks)
+mindprint.db
+*.db
+*.db-wal
+*.db-shm
+mindprint_data.csv
+
+# Logs & Secrets
+*.log
+.env
+mindprint_daemon_status.json
+.DS_Store
+
+# Libraries & IDEs
+liboqs/
+.vscode/

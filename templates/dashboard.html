@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindPrint X — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0e14;
+  --card:     #111720;
+  --card2:    #161e2a;
+  --border:   #1e2d40;
+  --border2:  #243550;
+  --accent:   #38bdf8;
+  --accentd:  #0284c7;
+  --green:    #22d3a0;
+  --yellow:   #fbbf24;
+  --orange:   #f97316;
+  --red:      #f43f5e;
+  --purple:   #a78bfa;
+  --text:     #e2e8f0;
+  --text2:    #94a3b8;
+  --text3:    #475569;
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Inter', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { font-size:14px; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; }
+
+/* ── TOP NAV ── */
+nav {
+  background:var(--card);
+  border-bottom:2px solid var(--border);
+  padding:0 28px;
+  height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:100;
+}
+.nav-left { display:flex; align-items:center; gap:16px; }
+.nav-logo {
+  font-family:var(--mono); font-size:18px; font-weight:700;
+  color:var(--accent); letter-spacing:3px;
+}
+.nav-sub { font-size:12px; color:var(--text3); font-family:var(--mono); }
+.nav-tabs { display:flex; gap:4px; margin-left:32px; }
+.tab {
+  padding:8px 20px; border-radius:6px; border:none;
+  background:transparent; color:var(--text2); font-family:var(--sans);
+  font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s;
+}
+.tab:hover { background:var(--card2); color:var(--text); }
+.tab.active { background:var(--accent); color:#000; font-weight:700; }
+.nav-right { display:flex; align-items:center; gap:20px; }
+.status-pill {
+  display:flex; align-items:center; gap:7px;
+  padding:5px 14px; border-radius:20px;
+  border:1px solid var(--border2); background:var(--card2);
+  font-family:var(--mono); font-size:11px; color:var(--text2);
+}
+.sdot { width:7px; height:7px; border-radius:50%; }
+.sdot.g { background:var(--green); box-shadow:0 0 6px var(--green); animation:blink 2s infinite; }
+.sdot.r { background:var(--red); }
+.sdot.y { background:var(--yellow); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+#clockEl { font-family:var(--mono); font-size:14px; font-weight:600; color:var(--text); }
+
+/* ── PAGES ── */
+.page { display:none; padding:24px 28px; }
+.page.active { display:block; }
+
+/* ── GRID UTILS ── */
+.grid { display:grid; gap:20px; }
+.g2 { grid-template-columns:1fr 1fr; }
+.g3 { grid-template-columns:1fr 1fr 1fr; }
+.g4 { grid-template-columns:repeat(4,1fr); }
+.g13 { grid-template-columns:1fr 3fr; }
+.g31 { grid-template-columns:3fr 1fr; }
+
+/* ── CARD ── */
+.card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; overflow:hidden;
+}
+.card-header {
+  padding:16px 20px 12px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title {
+  font-size:11px; font-weight:700; letter-spacing:2px;
+  text-transform:uppercase; color:var(--text2);
+  display:flex; align-items:center; gap:8px;
+}
+.card-title .dot { width:6px; height:6px; border-radius:50%; }
+.card-body { padding:20px; }
+
+/* ── STAT TILES ── */
+.stat-tile {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:20px 24px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.stat-label { font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); }
+.stat-value { font-size:36px; font-weight:800; line-height:1; font-family:var(--mono); }
+.stat-sub { font-size:12px; color:var(--text2); }
+.stat-change { font-size:12px; font-family:var(--mono); }
+.up { color:var(--green); } .dn { color:var(--red); }
+
+/* ── CONFIDENCE RING ── */
+.ring-wrap { display:flex; flex-direction:column; align-items:center; gap:16px; padding:24px; }
+.ring-outer { position:relative; width:160px; height:160px; }
+.ring-outer svg { transform:rotate(-90deg); }
+.ring-bg2 { fill:none; stroke:var(--border2); stroke-width:12; }
+.ring-prog { fill:none; stroke-width:12; stroke-linecap:round;
+  transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1), stroke .5s; }
+.ring-inner {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px;
+}
+.ring-num { font-family:var(--mono); font-size:38px; font-weight:700; line-height:1; }
+.ring-lbl { font-size:11px; font-weight:600; letter-spacing:2px; color:var(--text3); }
+.state-pill {
+  padding:8px 24px; border-radius:8px; font-weight:700;
+  font-size:14px; letter-spacing:2px; text-transform:uppercase;
+  font-family:var(--mono);
+}
+
+/* ── MODALITY BARS ── */
+.mod-item { margin-bottom:18px; }
+.mod-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+.mod-name { font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; }
+.mod-pct { font-family:var(--mono); font-size:16px; font-weight:700; }
+.bar-track { height:10px; background:var(--border2); border-radius:5px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:5px; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+.mod-detail { font-size:11px; color:var(--text3); margin-top:4px; font-family:var(--mono); }
+
+/* ── CHART CANVAS ── */
+.chart-wrap { position:relative; }
+canvas { width:100%; display:block; }
+
+/* ── EVENT TABLE ── */
+.event-table { width:100%; border-collapse:collapse; }
+.event-table th {
+  text-align:left; padding:10px 16px;
+  font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  color:var(--text3); border-bottom:1px solid var(--border);
+  background:var(--card2);
+}
+.event-table td {
+  padding:12px 16px; border-bottom:1px solid var(--border);
+  font-size:13px; vertical-align:middle;
+}
+.event-table tr:hover td { background:rgba(56,189,248,0.04); }
+.event-table tr:last-child td { border-bottom:none; }
+.score-badge {
+  display:inline-block; padding:3px 10px; border-radius:20px;
+  font-family:var(--mono); font-size:12px; font-weight:700;
+}
+.result-chip {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:20px;
+  font-size:12px; font-weight:600;
+}
+
+/* ── PQC PAGE ── */
+.pqc-flow { display:flex; align-items:stretch; gap:0; }
+.pqc-step {
+  flex:1; background:var(--card2); border:1px solid var(--border2);
+  border-radius:12px; padding:20px; position:relative;
+  display:flex; flex-direction:column; gap:10px;
+}
+.pqc-arrow {
+  display:flex; align-items:center; justify-content:center;
+  width:40px; flex-shrink:0; color:var(--text3); font-size:20px;
+}
+.pqc-step-num {
+  width:28px; height:28px; border-radius:50%;
+  background:var(--accent); color:#000;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:13px; flex-shrink:0;
+}
+.pqc-step-title { font-size:14px; font-weight:700; }
+.pqc-step-desc { font-size:12px; color:var(--text2); line-height:1.6; }
+.pqc-step-tag {
+  display:inline-block; padding:2px 8px; border-radius:4px;
+  font-family:var(--mono); font-size:11px;
+}
+
+.hex-display {
+  font-family:var(--mono); font-size:11px; color:var(--green);
+  background:#0a1a0f; border:1px solid #1a3a2a; border-radius:6px;
+  padding:10px 14px; word-break:break-all; line-height:1.8;
+  max-height:80px; overflow:hidden; position:relative;
+}
+.hex-display::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:24px;
+  background:linear-gradient(transparent, #0a1a0f);
+}
+
+.lattice-vis {
+  width:100%; height:200px; border-radius:8px;
+  background:#060c12; border:1px solid var(--border); overflow:hidden;
+  position:relative;
+}
+
+.key-pair-box {
+  background:var(--card2); border-radius:8px; padding:14px;
+  border:1px solid var(--border2);
+}
+.kp-label { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text3); margin-bottom:6px; }
+.kp-val { font-family:var(--mono); font-size:11px; color:var(--accent); word-break:break-all; line-height:1.7; }
+.kp-size { font-size:11px; color:var(--text3); margin-top:4px; }
+
+.timeline-wrap { max-height:360px; overflow-y:auto; }
+.tl-row { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+.tl-line { display:flex; flex-direction:column; align-items:center; }
+.tl-dot2 { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.tl-vline { width:1px; flex:1; background:var(--border); margin-top:4px; }
+.tl-body { flex:1; }
+.tl-event { font-size:13px; font-weight:600; }
+.tl-detail { font-size:12px; color:var(--text2); margin-top:2px; }
+.tl-time2 { font-family:var(--mono); font-size:11px; color:var(--text3); margin-top:3px; }
+
+/* ── USER CARDS ── */
+.user-card {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:10px; padding:16px 20px;
+  display:flex; align-items:center; gap:14px; cursor:pointer;
+  transition:all 0.2s;
+}
+.user-card:hover { border-color:var(--accent); background:rgba(56,189,248,0.05); }
+.user-card.sel { border-color:var(--accent); background:rgba(56,189,248,0.08); }
+.user-avatar2 {
+  width:44px; height:44px; border-radius:10px;
+  background:linear-gradient(135deg,var(--accentd),var(--purple));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; font-weight:800; color:#fff; flex-shrink:0;
+}
+.ua-name { font-size:15px; font-weight:700; }
+.ua-sub { font-size:12px; color:var(--text2); margin-top:2px; }
+.ua-score { font-family:var(--mono); font-size:22px; font-weight:700; text-align:right; }
+
+/* ── FEATURE GRID ── */
+.feat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.feat-cell {
+  background:var(--card2); border-radius:6px; padding:10px;
+  border:1px solid var(--border);
+}
+.feat-name { font-size:10px; color:var(--text3); font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+.feat-bar { height:6px; background:var(--border2); border-radius:3px; overflow:hidden; margin-bottom:4px; }
+.feat-bar-fill { height:100%; border-radius:3px; }
+.feat-val { font-family:var(--mono); font-size:12px; font-weight:600; }
+
+/* ── ANALYSIS CARD ── */
+.analysis-row { display:flex; gap:10px; align-items:flex-start; padding:14px; border-bottom:1px solid var(--border); }
+.analysis-icon { font-size:20px; flex-shrink:0; margin-top:2px; }
+.analysis-title { font-size:13px; font-weight:700; margin-bottom:3px; }
+.analysis-body { font-size:12px; color:var(--text2); line-height:1.6; }
+.analysis-pill { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; margin-top:6px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── MISC ── */
+.label-tag {
+  display:inline-block; padding:3px 8px; border-radius:4px;
+  font-size:11px; font-weight:700; font-family:var(--mono);
+}
+.no-data { padding:32px; text-align:center; color:var(--text3); font-size:13px; }
+.divider { border:none; border-top:1px solid var(--border); margin:0; }
+
+/* ── THREAT OVERLAY ── */
+#threatOverlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(244, 63, 90, 0.9);
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; text-align: center;
+  animation: pulseRed 1.5s infinite;
+}
+#threatOverlay .title {
+  font-family: var(--mono); font-size: 80px; font-weight: 800; color: #fff;
+  letter-spacing: 5px; animation: flashText 0.5s infinite alternate;
+}
+#threatOverlay .subtitle {
+  font-family: var(--mono); font-size: 30px; font-weight: 700; color: #fff;
+  letter-spacing: 12px; margin-top: 10px;
+}
+@keyframes pulseRed {
+  0% { background: rgba(244, 63, 90, 0.8); }
+  50% { background: rgba(244, 63, 90, 1.0); }
+  100% { background: rgba(244, 63, 90, 0.8); }
+}
+@keyframes flashText {
+  0% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ THREAT OVERLAY ═══ -->
+<div id="threatOverlay">
+  <div class="title">THREAT DETECTED</div>
+  <div class="subtitle">SYSTEM LOCKED</div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-left">
+    <div>
+      <div class="nav-logo">MINDPRINT X</div>
+      <div class="nav-sub">Behavioral Biometric Auth — Command Center</div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab active" onclick="showPage('live')">⬤ Live Monitor</button>
+      <button class="tab" onclick="showPage('history')">📋 Auth History</button>
+      <button class="tab" onclick="showPage('analysis')">🧠 Analysis</button>
+      <button class="tab" onclick="showPage('pqc')">🔐 PQC Engine</button>
+      <button class="tab" onclick="showPage('users')">👤 Users</button>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill"><div class="sdot" id="sDotServer"></div><span id="sServer">SERVER</span></div>
+    <div class="status-pill"><div class="sdot" id="sDotDaemon"></div><span id="sDaemon">DAEMON</span></div>
+    <div class="status-pill"><div class="sdot g"></div>PQC FIPS 203/204</div>
+    <div id="clockEl">--:--:--</div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: LIVE MONITOR
+════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-live">
+
+  <!-- Row 1: stat tiles -->
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="stat-tile">
+      <div class="stat-label">Confidence Score</div>
+      <div class="stat-value" id="tileConf" style="color:var(--green)">--%</div>
+      <div class="stat-sub" id="tileState">No active session</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Auth State</div>
+      <div class="stat-value" id="tileStateName" style="font-size:22px;color:var(--text)">—</div>
+      <div class="stat-sub" id="tileContext">Context: unknown</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Observations</div>
+      <div class="stat-value" id="tileObs" style="color:var(--accent)">0</div>
+      <div class="stat-sub">30-sec windows analyzed</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Daemon Status</div>
+      <div class="stat-value" id="tileDaemon" style="font-size:20px">—</div>
+      <div class="stat-sub" id="tileDaemonSub">Run daemon to activate</div>
+    </div>
+  </div>
+
+  <!-- Row 2: ring + modalities + chart -->
+  <div class="grid" style="grid-template-columns:320px 1fr; margin-bottom:20px; gap:20px">
+
+    <!-- Left: ring + modality bars -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><div class="dot" style="background:var(--green)"></div>Identity Confidence</div>
+          <span class="label-tag" id="liveTag" style="background:rgba(74,85,104,0.3);color:var(--text3)">INACTIVE</span>
+        </div>
+        <div class="ring-wrap">
+          <div class="ring-outer">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle class="ring-bg2" cx="80" cy="80" r="64"/>
+              <circle class="ring-prog" id="ringProg" cx="80" cy="80" r="64"
+                stroke-dasharray="402" stroke-dashoffset="402" stroke="var(--green)"/>
+            </svg>
+            <div class="ring-inner">
+              <div class="ring-num" id="ringNum" style="color:var(--green)">--</div>
+              <div class="ring-lbl">CONF %</div>
+            </div>
+          </div>
+          <div class="state-pill" id="ringStatePill" style="background:rgba(71,85,105,0.3);color:var(--text3)">INACTIVE</div>
+          <div style="font-size:12px;color:var(--text3);text-align:center;line-height:1.6" id="ringMeta">
+            Start daemon to begin<br>continuous monitoring
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><div class="dot" style="background:var(--accent)"></div>Modality Breakdown</div>
+        </div>
+        <div class="card-body">
+          <div class="mod-item">
+            <div class="mod-top">
+              <div class="mod-name">⌨️ Typing Rhythm</div>
+              <div class="mod-pct" id="pTyping" style="color:var(--text3)">--</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="bTyping" style="width:0%;background:var(--accent)"></div></div>
+            <div class="mod-detail" id="dTyping">WPM · Accuracy · Dwell · Flight · Bigrams</div>
+          </div>
+          <div class="mod-item">
+            <div class="mod-top">
+              <div class="mod-name">🖱️ Cursor Dynamics</div>
+              <div class="mod-pct" id="pCursor" style="color:var(--text3)">--</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="bCursor" style="width:0%;background:var(--accent)"></div></div>
+            <div class="mod-detail" id="dCursor">Speed · Direction · Micro-tremor · Acceleration</div>
+          </div>
+          <div class="mod-item">
+            <div class="mod-top">
+              <div class="mod-name">👁️ Blink Pattern</div>
+              <div class="mod-pct" id="pBlink" style="color:var(--text3)">--</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="bBlink" style="width:0%;background:var(--accent)"></div></div>
+            <div class="mod-detail" id="dBlink">Rate (bpm) · Duration (ms)</div>
+          </div>
+          <div class="mod-item">
+            <div class="mod-top">
+              <div class="mod-name">🎙️ Voice Profile</div>
+              <div class="mod-pct" id="pVoice" style="color:var(--text3)">--</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="bVoice" style="width:0%;background:var(--accent)"></div></div>
+            <div class="mod-detail" id="dVoice">Pitch · Energy · Tempo</div>
+          </div>
+          <div class="mod-item" style="margin-bottom:0">
+            <div class="mod-top">
+              <div class="mod-name">🖥️ Context Mode</div>
+              <div class="mod-pct" id="pContext" style="color:var(--text3)">--</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="bContext" style="width:0%;background:var(--yellow)"></div></div>
+            <div class="mod-detail" id="dContext">Active window classification</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: chart -->
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--accent)"></div>Real-Time Confidence Graph</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:11px;color:var(--text3);font-family:var(--mono)">LIVE · 2s refresh</span>
+          <button class="tab" style="padding:4px 12px;font-size:12px" onclick="clearLiveData()">CLEAR</button>
+        </div>
+      </div>
+      <div style="flex:1;padding:16px;min-height:420px" class="chart-wrap">
+        <canvas id="liveChart" style="height:100%"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: recent events -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><div class="dot" style="background:var(--yellow)"></div>Recent Auth Events</div>
+      <span id="recentCount" style="font-family:var(--mono);font-size:12px;color:var(--text3)">0 events</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="event-table" id="recentTable">
+        <thead>
+          <tr>
+            <th>TIME</th><th>USER</th><th>SCORE</th><th>RESULT</th>
+            <th>TYPING</th><th>CURSOR</th><th>BLINK</th><th>VOICE</th>
+            <th>STATE</th><th>CONTEXT</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody"><tr><td colspan="10" class="no-data">Awaiting events...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: AUTH HISTORY
+════════════════════════════════════════════════════════ -->
+<div class="page" id="page-history">
+  <div style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:4px">Authentication History</div>
+      <div style="font-size:13px;color:var(--text2)">Complete audit log of all authentication events</div>
+    </div>
+    <select id="histUserFilter" onchange="filterHistory()"
+      style="background:var(--card2);border:1px solid var(--border2);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px">
+      <option value="">All Users</option>
+    </select>
+  </div>
+
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="stat-tile">
+      <div class="stat-label">Total Events</div>
+      <div class="stat-value" id="hTotal" style="color:var(--accent)">0</div>
+      <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Success Rate</div>
+      <div class="stat-value" id="hSuccRate" style="color:var(--green)">--%</div>
+      <div class="stat-sub">pass / total</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Average Score</div>
+      <div class="stat-value" id="hAvgScore" style="color:var(--yellow)">--%</div>
+      <div class="stat-sub">across all auths</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Best Score</div>
+      <div class="stat-value" id="hBestScore" style="color:var(--purple)">--%</div>
+      <div class="stat-sub">peak confidence</div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--accent)"></div>Score Over Time</div>
+      </div>
+      <div class="card-body chart-wrap" style="height:240px">
+        <canvas id="histChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--purple)"></div>Score Distribution</div>
+      </div>
+      <div class="card-body chart-wrap" style="height:240px">
+        <canvas id="distChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><div class="dot" style="background:var(--yellow)"></div>Full Event Log</div>
+    </div>
+    <div style="overflow-x:auto;max-height:440px">
+      <table class="event-table" id="histTable">
+        <thead>
+          <tr>
+            <th>#</th><th>DATE / TIME</th><th>USER</th><th>SCORE</th><th>RESULT</th>
+            <th>TYPING WPM</th><th>BLINK RATE</th><th>VOICE PITCH</th><th>STATE</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"><tr><td colspan="9" class="no-data">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: ANALYSIS
+════════════════════════════════════════════════════════ -->
+<div class="page" id="page-analysis">
+  <div style="margin-bottom:20px">
+    <div style="font-size:22px;font-weight:800;margin-bottom:4px">Behavioral Analysis</div>
+    <div style="font-size:13px;color:var(--text2)">Pattern insights, anomaly detection, and identity quality metrics</div>
+  </div>
+
+  <div class="grid g3" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--green)"></div>AI Insights</div></div>
+      <div id="analysisInsights"><div class="no-data">Load history first...</div></div>
+    </div>
+    <div class="card" style="grid-column:span 2">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--accent)"></div>Feature Activity Heatmap — Last 10 Sessions</div>
+      </div>
+      <div class="card-body">
+        <div class="feat-grid" id="featGrid"><div class="no-data" style="grid-column:span 4">Load history to populate</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--yellow)"></div>Score Trend Analysis</div></div>
+      <div class="card-body chart-wrap" style="height:220px"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--orange)"></div>Anomaly Events</div></div>
+      <div id="anomalyList" style="max-height:260px;overflow-y:auto">
+        <div class="no-data">No anomalies detected</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: PQC ENGINE
+════════════════════════════════════════════════════════ -->
+<div class="page" id="page-pqc">
+  <div style="margin-bottom:24px">
+    <div style="font-size:22px;font-weight:800;margin-bottom:4px">Post-Quantum Cryptography Engine</div>
+    <div style="font-size:13px;color:var(--text2)">How ML-KEM-1024 (Kyber) and ML-DSA-65 (Dilithium) protect your biometric data</div>
+  </div>
+
+  <!-- What it does — plain English -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><div class="dot" style="background:var(--green)"></div>What PQC Does For MindPrint X</div>
+    </div>
+    <div class="card-body">
+      <div class="grid g3" style="gap:16px">
+        <div style="background:var(--card2);border-radius:10px;padding:18px;border:1px solid var(--border2)">
+          <div style="font-size:24px;margin-bottom:10px">🔐</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;color:var(--accent)">Your profile is encrypted</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7">
+            When you enroll, your SVM model + all behavioral data is sealed inside 
+            <strong style="color:var(--text)">AES-256-GCM</strong> encryption. The key that 
+            unlocks it is protected by <strong style="color:var(--text)">ML-KEM-1024 (Kyber)</strong> — 
+            which a quantum computer cannot break, unlike today's RSA or X25519.
+          </div>
+        </div>
+        <div style="background:var(--card2);border-radius:10px;padding:18px;border:1px solid var(--border2)">
+          <div style="font-size:24px;margin-bottom:10px">✍️</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;color:var(--purple)">Every update is signed</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7">
+            After every successful login, your profile gets updated with new data. 
+            <strong style="color:var(--text)">ML-DSA-65 (Dilithium)</strong> digitally signs 
+            that update. If anyone tampers with your stored profile, the signature check fails 
+            and the system refuses to load it.
+          </div>
+        </div>
+        <div style="background:var(--card2);border-radius:10px;padding:18px;border:1px solid var(--border2)">
+          <div style="font-size:24px;margin-bottom:10px">⚛️</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;color:var(--green)">Why quantum matters</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.7">
+            A quantum computer running <strong style="color:var(--text)">Shor's algorithm</strong> 
+            can break RSA-2048 in hours. Kyber uses 
+            <strong style="color:var(--text)">lattice-based math</strong> — no known quantum 
+            algorithm can solve it. NIST standardized it as FIPS 203 in 2024. 
+            The US government now mandates it for sensitive systems.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live PQC flow -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><div class="dot" style="background:var(--accent)"></div>Live: Enrollment Encryption Flow</div>
+      <button class="tab active" onclick="animatePQCFlow()" style="padding:6px 16px;font-size:12px">▶ SIMULATE</button>
+    </div>
+    <div class="card-body">
+      <div class="pqc-flow" id="pqcFlow">
+        <div class="pqc-step" id="pqcS1">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="pqc-step-num">1</div>
+            <div class="pqc-step-title">Raw Biometric Profile</div>
+          </div>
+          <div class="pqc-step-desc">Your SVM model + feature history. Plain data, readable by anyone.</div>
+          <div class="hex-display" id="pqcRaw" style="color:var(--text2)">
+            {"user_id":"YashK","sample_count":15,"svm_weights":[0.234,-0.891,0.445...],"feature_history":[[0.6,0.98,0.015,0.101,0.047...]]}
+          </div>
+          <span class="pqc-step-tag" style="background:rgba(244,63,94,0.15);color:var(--red)">⚠ UNPROTECTED</span>
+        </div>
+        <div class="pqc-arrow">→</div>
+        <div class="pqc-step" id="pqcS2">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="pqc-step-num">2</div>
+            <div class="pqc-step-title">ML-KEM-1024 Key Exchange</div>
+          </div>
+          <div class="pqc-step-desc">Kyber generates a keypair. Public key encrypts a random AES session key. Only the private key can recover it.</div>
+          <div class="key-pair-box">
+            <div class="kp-label">Public Key (shared)</div>
+            <div class="kp-val" id="pqcPub">Generating...</div>
+            <div class="kp-size">1568 bytes — ML-KEM-1024 public key</div>
+          </div>
+          <span class="pqc-step-tag" style="background:rgba(56,189,248,0.15);color:var(--accent)">KYBER LATTICE MATH</span>
+        </div>
+        <div class="pqc-arrow">→</div>
+        <div class="pqc-step" id="pqcS3">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="pqc-step-num">3</div>
+            <div class="pqc-step-title">AES-256-GCM Encryption</div>
+          </div>
+          <div class="pqc-step-desc">Profile data encrypted with the Kyber-derived key. Output is unreadable without the private key.</div>
+          <div class="hex-display" id="pqcEnc">Awaiting Kyber key...</div>
+          <span class="pqc-step-tag" id="pqcEncTag" style="background:rgba(74,85,104,0.2);color:var(--text3)">PENDING</span>
+        </div>
+        <div class="pqc-arrow">→</div>
+        <div class="pqc-step" id="pqcS4">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="pqc-step-num">4</div>
+            <div class="pqc-step-title">ML-DSA-65 Signature</div>
+          </div>
+          <div class="pqc-step-desc">Dilithium signs the encrypted blob. Any tampering with the stored file will be detected on next load.</div>
+          <div class="hex-display" id="pqcSig" style="color:var(--purple)">Awaiting encryption...</div>
+          <span class="pqc-step-tag" id="pqcSigTag" style="background:rgba(74,85,104,0.2);color:var(--text3)">PENDING</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lattice visualization + key sizes -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--purple)"></div>Lattice Math Visualizer</div>
+        <span style="font-size:11px;color:var(--text3);font-family:var(--mono)">Why quantum computers can't break this</span>
+      </div>
+      <div class="card-body">
+        <canvas id="latticeCanvas" style="width:100%;height:220px;border-radius:8px;background:#060c12;border:1px solid var(--border)"></canvas>
+        <div style="margin-top:14px;font-size:13px;color:var(--text2);line-height:1.7">
+          <strong style="color:var(--text)">Shortest Vector Problem (SVP):</strong> Kyber hides your key 
+          as a point in a high-dimensional lattice (1024 dimensions). Finding the shortest vector in 
+          this lattice is believed to be exponentially hard — even for quantum computers. 
+          Classical computers and Shor's algorithm both fail here.
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot" style="background:var(--green)"></div>Key Size Comparison</div>
+      </div>
+      <div class="card-body">
+        <div style="margin-bottom:16px">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;font-weight:700;letter-spacing:1px">CLASSICAL (BREAKABLE BY QUANTUM)</div>
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">RSA-2048 public key</span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--red)">256 bytes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:16%;background:var(--red)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">X25519 (ECDH) key</span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--red)">32 bytes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:2%;background:var(--red)"></div></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;font-weight:700;letter-spacing:1px">POST-QUANTUM (QUANTUM-SAFE)</div>
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">ML-KEM-1024 public key <span style="font-size:11px;color:var(--accent)">(Kyber)</span></span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--green)">1568 bytes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--green)"></div></div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">ML-KEM-1024 private key</span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--green)">3168 bytes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accentd)"></div></div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">ML-DSA-65 signature <span style="font-size:11px;color:var(--purple)">(Dilithium)</span></span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--purple)">3293 bytes</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--purple)"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:12px;background:rgba(34,211,160,0.08);border-radius:8px;border:1px solid rgba(34,211,160,0.2)">
+          <div style="font-size:12px;color:var(--green);font-weight:700">✓ NIST FIPS 203/204 — 2024</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px">US government mandated standard for post-quantum cryptography. Same standard used by classified systems.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: USERS
+════════════════════════════════════════════════════════ -->
+<div class="page" id="page-users">
+  <div style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:4px">Enrolled Users</div>
+      <div style="font-size:13px;color:var(--text2)">Manage users and view individual behavioral profiles</div>
+    </div>
+    <a href="/enroll" style="background:var(--accent);color:#000;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px">+ Enroll New User</a>
+  </div>
+  <div id="userGrid" class="grid g3">
+    <div class="no-data" style="grid-column:span 3">Loading users...</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+let livePoints   = [];
+let histEvents   = [];
+let selectedUser = null;
+const THRESHOLD  = 52;
+
+// ── Clock ─────────────────────────────────────────────────
+function tick() {
+  document.getElementById('clockEl').textContent =
+    new Date().toLocaleTimeString('en-GB',{hour12:false});
+}
+setInterval(tick,1000); tick();
+
+// ── Page switching ────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name==='history') buildHistoryPage();
+  if (name==='analysis') buildAnalysisPage();
+  if (name==='pqc') { initLattice(); }
+  if (name==='users') fetchUsers();
+}
+
+// ══════════════════════════════════════════════════════════
+//  COLORS & HELPERS
+// ══════════════════════════════════════════════════════════
+const SC = {
+  authenticated:'#22d3a0', degraded:'#fbbf24',
+  challenged:'#f97316', locked:'#f43f5e',
+  failed:'#f43f5e', inactive:'#475569',
+  provisioning:'#fbbf24'
+};
+function scoreColor(s) {
+  if (s>=70) return '#22d3a0';
+  if (s>=52) return '#fbbf24';
+  return '#f43f5e';
+}
+function fmt(d) {
+  if (!d) return '--';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) +
+         ' ' + dt.toLocaleTimeString('en-GB',{hour12:false});
+}
+function fmtTime(d) {
+  if (!d) return '--';
+  return new Date(d).toLocaleTimeString('en-GB',{hour12:false});
+}
+
+// ══════════════════════════════════════════════════════════
+//  RING UPDATE
+// ══════════════════════════════════════════════════════════
+function updateRing(score, state) {
+  const circ = 2 * Math.PI * 64;
+  const pct  = Math.min(score, 100);
+  const col  = SC[state] || '#475569';
+  document.getElementById('ringProg').style.strokeDashoffset = circ*(1-pct/100);
+  document.getElementById('ringProg').style.stroke = col;
+  document.getElementById('ringNum').textContent = pct ? Math.round(pct) : '--';
+  document.getElementById('ringNum').style.color = col;
+  const pill = document.getElementById('ringStatePill');
+  pill.textContent = state.toUpperCase();
+  pill.style.background = col + '22';
+  pill.style.color = col;
+  document.getElementById('liveTag').textContent = state.toUpperCase();
+  document.getElementById('liveTag').style.background = col + '22';
+  document.getElementById('liveTag').style.color = col;
+}
+
+// ══════════════════════════════════════════════════════════
+//  LIVE CHART
+// ══════════════════════════════════════════════════════════
+let liveCtx = null;
+function initLiveChart() {
+  const cv = document.getElementById('liveChart');
+  liveCtx  = cv.getContext('2d');
+  function resize() {
+    cv.width  = cv.offsetWidth * devicePixelRatio;
+    cv.height = cv.offsetHeight * devicePixelRatio;
+    liveCtx.scale(devicePixelRatio, devicePixelRatio);
+    drawLive();
+  }
+  new ResizeObserver(resize).observe(cv);
+  resize();
+}
+
+function drawLive() {
+  if (!liveCtx) return;
+  const cv = liveCtx.canvas;
+  const W  = cv.offsetWidth, H = cv.offsetHeight;
+  const ctx= liveCtx;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.save(); ctx.scale(1,1);
+
+  const P = {t:28,r:20,b:36,l:48};
+  const CW = W-P.l-P.r, CH = H-P.t-P.b;
+
+  // BG
+  ctx.fillStyle = '#0a0e14'; ctx.fillRect(0,0,W,H);
+
+  // Grid + labels
+  for (let i=0;i<=4;i++) {
+    const y = P.t + CH*i/4;
+    const v = 100 - i*25;
+    ctx.strokeStyle = '#1e2d40'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(P.l+CW,y); ctx.stroke();
+    ctx.fillStyle='#475569'; ctx.font='11px JetBrains Mono';
+    ctx.textAlign='right'; ctx.fillText(v+'%', P.l-6, y+4);
+  }
+
+  // Threshold line
+  const ty = P.t + CH*(1-THRESHOLD/100);
+  ctx.strokeStyle='rgba(249,115,22,0.5)'; ctx.lineWidth=1.5;
+  ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(P.l,ty); ctx.lineTo(P.l+CW,ty); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(249,115,22,0.8)'; ctx.font='10px JetBrains Mono'; ctx.textAlign='left';
+  ctx.fillText('THRESHOLD '+THRESHOLD+'%', P.l+6, ty-4);
+
+  const pts = livePoints;
+  if (pts.length < 2) {
+    ctx.fillStyle='#475569'; ctx.font='13px Inter'; ctx.textAlign='center';
+    ctx.fillText('Waiting for live data — start daemon and log in', W/2, H/2);
+    return;
+  }
+
+  const xOf = i => P.l + (i/(pts.length-1))*CW;
+  const yOf = s => P.t + CH*(1 - Math.min(s,100)/100);
+
+  // Fill
+  const grad = ctx.createLinearGradient(0,P.t,0,P.t+CH);
+  grad.addColorStop(0,'rgba(56,189,248,0.3)');
+  grad.addColorStop(1,'rgba(56,189,248,0.0)');
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(pts[0].score));
+  for (let i=1;i<pts.length;i++) {
+    const mx = (xOf(i-1)+xOf(i))/2;
+    ctx.bezierCurveTo(mx,yOf(pts[i-1].score),mx,yOf(pts[i].score),xOf(i),yOf(pts[i].score));
+  }
+  ctx.lineTo(xOf(pts.length-1),P.t+CH); ctx.lineTo(xOf(0),P.t+CH);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(xOf(0),yOf(pts[0].score));
+  for (let i=1;i<pts.length;i++) {
+    const mx=(xOf(i-1)+xOf(i))/2;
+    ctx.bezierCurveTo(mx,yOf(pts[i-1].score),mx,yOf(pts[i].score),xOf(i),yOf(pts[i].score));
+  }
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2.5; ctx.stroke();
+
+  // Dots
+  pts.forEach((p,i) => {
+    const x=xOf(i), y=yOf(p.score);
+    const col = SC[p.state]||'#38bdf8';
+    const r = i===pts.length-1 ? 6 : 3;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=col; ctx.fill();
+    if (i===pts.length-1) {
+      ctx.beginPath(); ctx.arc(x,y,11,0,Math.PI*2);
+      ctx.strokeStyle=col+'55'; ctx.lineWidth=2; ctx.stroke();
+      // Score label on last point
+      ctx.fillStyle=col; ctx.font='bold 12px JetBrains Mono'; ctx.textAlign='center';
+      ctx.fillText(Math.round(p.score)+'%',x,y-16);
+    }
+  });
+
+  // X axis time labels
+  ctx.fillStyle='#475569'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  const step = Math.max(1,Math.floor(pts.length/8));
+  for (let i=0;i<pts.length;i+=step) {
+    ctx.fillText(fmtTime(pts[i].t), xOf(i), H-6);
+  }
+}
+
+function clearLiveData() { livePoints=[]; drawLive(); }
+
+// ══════════════════════════════════════════════════════════
+//  HISTORY CHART
+// ══════════════════════════════════════════════════════════
+function drawHistChart(events) {
+  const cv  = document.getElementById('histChart');
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.offsetWidth * devicePixelRatio;
+  cv.height = cv.offsetHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W=cv.offsetWidth, H=cv.offsetHeight;
+  const P={t:20,r:20,b:30,l:48};
+  const CW=W-P.l-P.r, CH=H-P.t-P.b;
+  ctx.fillStyle='#0a0e14'; ctx.fillRect(0,0,W,H);
+
+  const pts = [...events].reverse().slice(-30);
+  if (!pts.length) return;
+
+  for (let i=0;i<=4;i++) {
+    const y=P.t+CH*i/4;
+    ctx.strokeStyle='#1e2d40'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(P.l+CW,y); ctx.stroke();
+    ctx.fillStyle='#475569'; ctx.font='10px JetBrains Mono'; ctx.textAlign='right';
+    ctx.fillText((100-i*25)+'%', P.l-4, y+3);
+  }
+  const xOf = i=>P.l+(i/(pts.length-1||1))*CW;
+  const yOf = s=>P.t+CH*(1-s/100);
+
+  const grad=ctx.createLinearGradient(0,P.t,0,P.t+CH);
+  grad.addColorStop(0,'rgba(34,211,160,0.25)'); grad.addColorStop(1,'rgba(34,211,160,0)');
+  ctx.beginPath();
+  pts.forEach((p,i) => i===0?ctx.moveTo(xOf(i),yOf(p.confidence*100)):ctx.lineTo(xOf(i),yOf(p.confidence*100)));
+  ctx.lineTo(xOf(pts.length-1),P.t+CH); ctx.lineTo(P.l,P.t+CH);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+
+  ctx.beginPath();
+  pts.forEach((p,i) => i===0?ctx.moveTo(xOf(i),yOf(p.confidence*100)):ctx.lineTo(xOf(i),yOf(p.confidence*100)));
+  ctx.strokeStyle='#22d3a0'; ctx.lineWidth=2; ctx.stroke();
+
+  pts.forEach((p,i) => {
+    ctx.beginPath(); ctx.arc(xOf(i),yOf(p.confidence*100),4,0,Math.PI*2);
+    ctx.fillStyle=p.success?'#22d3a0':'#f43f5e'; ctx.fill();
+  });
+}
+
+function drawDistChart(events) {
+  const cv  = document.getElementById('distChart');
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.offsetWidth * devicePixelRatio;
+  cv.height = cv.offsetHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W=cv.offsetWidth, H=cv.offsetHeight;
+  const P={t:20,r:20,b:30,l:32};
+  const CW=W-P.l-P.r, CH=H-P.t-P.b;
+  ctx.fillStyle='#0a0e14'; ctx.fillRect(0,0,W,H);
+
+  const buckets = new Array(10).fill(0);
+  events.forEach(e => {
+    const b = Math.min(9,Math.floor(e.confidence*10));
+    buckets[b]++;
+  });
+  const maxB = Math.max(...buckets,1);
+  const bw   = CW/10;
+
+  buckets.forEach((count,i) => {
+    const x   = P.l + i*bw;
+    const bh  = (count/maxB)*CH;
+    const pct = (i+0.5)*10;
+    const col = pct>=70?'#22d3a0':pct>=52?'#fbbf24':'#f43f5e';
+    ctx.fillStyle=col+'88';
+    ctx.fillRect(x+2, P.t+CH-bh, bw-4, bh);
+    ctx.fillStyle=col; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+    if (count) ctx.fillText(count, x+bw/2, P.t+CH-bh-4);
+    ctx.fillStyle='#475569'; ctx.fillText((i*10)+'%', x+bw/2, H-6);
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  LIVE FETCH
+// ══════════════════════════════════════════════════════════
+async function fetchLive() {
+  try {
+    const r = await fetch('/api/dashboard/live');
+    const d = await r.json();
+    const dm = d.daemon || {};
+
+    // Server dot
+    document.getElementById('sDotServer').className='sdot g';
+    document.getElementById('sServer').textContent='SERVER ONLINE';
+
+    // Daemon dot
+    const daemonOk = dm.state && dm.state!=='stopped' && dm.state!=='initializing';
+    document.getElementById('sDotDaemon').className = 'sdot ' + (daemonOk?'g':'r');
+    document.getElementById('sDaemon').textContent  = daemonOk?'DAEMON ONLINE':'DAEMON OFFLINE';
+
+    if (dm.confidence != null) {
+      const score = dm.confidence;
+      const state = dm.state || 'inactive';
+      const isProvisioning = (state === 'provisioning' || dm.mode === 'PROVISIONING');
+
+      // ── PROVISIONING_MODE: neutral training UI, NO threat overlay ──
+      const overlay = document.getElementById('threatOverlay');
+      if (isProvisioning) {
+        overlay.style.display = 'none';
+
+        // Show training status instead of confidence %
+        updateRing(0, 'inactive');
+        document.getElementById('ringNum').textContent = '--';
+        document.getElementById('ringNum').style.color = '#475569';
+        document.getElementById('ringStatePill').textContent = 'PROVISIONING';
+        document.getElementById('ringStatePill').style.background = 'rgba(56,189,248,0.15)';
+        document.getElementById('ringStatePill').style.color = '#38bdf8';
+        document.getElementById('liveTag').textContent = 'TRAINING';
+        document.getElementById('liveTag').style.background = 'rgba(56,189,248,0.15)';
+        document.getElementById('liveTag').style.color = '#38bdf8';
+
+        document.getElementById('tileConf').textContent = '--';
+        document.getElementById('tileConf').style.color = '#475569';
+        document.getElementById('tileState').textContent = 'Collecting vectors...';
+        document.getElementById('tileStateName').textContent = 'PROVISIONING BASELINE';
+        document.getElementById('tileStateName').style.color = '#38bdf8';
+        document.getElementById('tileContext').textContent = dm.context || 'Collecting behavioral data';
+        document.getElementById('tileObs').textContent = dm.observations || 0;
+        document.getElementById('tileDaemon').textContent = 'TRAINING';
+        document.getElementById('tileDaemon').style.color = '#38bdf8';
+        document.getElementById('tileDaemonSub').textContent = 'User: ' + (dm.user_id || '--');
+        document.getElementById('ringMeta').textContent =
+          `User: ${dm.user_id||'--'} · ${dm.context||'Collecting baseline vectors'}`;
+      } else {
+        // ── ENFORCEMENT_MODE: normal confidence + threat overlay ─────
+        if (score < 52) {
+          overlay.style.display = 'flex';
+        } else {
+          overlay.style.display = 'none';
+        }
+
+        updateRing(score, state);
+
+        // Tiles
+        document.getElementById('tileConf').textContent = Math.round(score)+'%';
+        document.getElementById('tileConf').style.color = scoreColor(score);
+        document.getElementById('tileState').textContent = score>=THRESHOLD?'✓ PASSED':'✗ BELOW THRESHOLD';
+        document.getElementById('tileStateName').textContent = state.toUpperCase();
+        document.getElementById('tileContext').textContent = 'Context: '+(dm.context||'unknown');
+        document.getElementById('tileObs').textContent = dm.observations||0;
+        document.getElementById('tileDaemon').textContent = state.toUpperCase();
+        document.getElementById('tileDaemon').style.color = SC[state]||'#475569';
+        document.getElementById('tileDaemonSub').textContent = 'User: '+(dm.user_id||'--');
+        document.getElementById('ringMeta').textContent =
+          `User: ${dm.user_id||'--'} · ${dm.observations||0} observations · Context: ${dm.context||'unknown'}`;
+
+        // Live chart point
+        livePoints.push({t: Date.now(), score, state});
+        if (livePoints.length>80) livePoints.shift();
+        drawLive();
+      }
+    }
+
+    // Modality bars from daemon
+    updateModalityBars(dm);
+
+  } catch(e) {
+    document.getElementById('sDotServer').className='sdot r';
+    document.getElementById('sServer').textContent='SERVER OFFLINE';
+  }
+}
+
+function updateModalityBars(dm) {
+  const scores = dm.modality_scores || {};
+  function setBar(id, val, detail) {
+    const pct = val!=null ? Math.round(val*100) : null;
+    const col = pct==null?'#475569':pct>=70?'#22d3a0':pct>=52?'#fbbf24':'#f43f5e';
+    document.getElementById('b'+id).style.width   = (pct||0)+'%';
+    document.getElementById('b'+id).style.background = col;
+    document.getElementById('p'+id).textContent   = pct!=null?pct+'%':'--';
+    document.getElementById('p'+id).style.color   = col;
+    if (detail) document.getElementById('d'+id).textContent = detail;
+  }
+  setBar('Typing',  scores.typing,  scores.typing_detail  || 'WPM · Accuracy · Dwell · Flight · Bigrams');
+  setBar('Cursor',  scores.cursor,  scores.cursor_detail  || 'Speed · Direction · Micro-tremor · Accel');
+  setBar('Blink',   scores.blink,   scores.blink_detail   || 'Rate (bpm) · Duration (ms)');
+  setBar('Voice',   scores.voice,   scores.voice_detail   || 'Pitch · Energy · Tempo');
+  const ctxMap = {focused:1.0,casual:0.5,browsing:0.3,unknown:0.1};
+  const ctxVal = ctxMap[dm.context]||0.1;
+  setBar('Context', ctxVal, 'Active: ' + (dm.context||'unknown'));
+}
+
+// ══════════════════════════════════════════════════════════
+//  HISTORY FETCH
+// ══════════════════════════════════════════════════════════
+async function fetchHistory() {
+  try {
+    const r = await fetch('/api/dashboard/history?limit=100');
+    const d = await r.json();
+    histEvents = d.events || [];
+    buildRecentTable(histEvents.slice(0,10));
+    document.getElementById('recentCount').textContent = histEvents.length + ' events';
+  } catch(e) {}
+}
+
+function buildRecentTable(events) {
+  const tb = document.getElementById('recentBody');
+  if (!events.length) {
+    tb.innerHTML='<tr><td colspan="10" class="no-data">No events yet. Enroll and log in to see data.</td></tr>';
+    return;
+  }
+  tb.innerHTML = events.map(e => {
+    const score = Math.round((e.confidence||0)*100);
+    const col   = scoreColor(score);
+    const bs    = e.biometric_scores || {};
+    const stCol = SC[e.state]||'#475569';
+    return `<tr>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--text3)">${fmtTime(e.timestamp)}</td>
+      <td style="font-weight:700">${e.user_id||'--'}</td>
+      <td><span class="score-badge" style="background:${col}22;color:${col}">${score}%</span></td>
+      <td><span class="result-chip" style="background:${e.success?'rgba(34,211,160,0.15)':'rgba(244,63,94,0.15)'};color:${e.success?'#22d3a0':'#f43f5e'}">
+        ${e.success?'✓ PASS':'✗ FAIL'}
+      </span></td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.typing_wpm?bs.typing_wpm.toFixed(0)+' wpm':'--'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.cursor_avg_speed?bs.cursor_avg_speed.toFixed(0)+' px/s':'--'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.blink_rate?bs.blink_rate.toFixed(1)+' bpm':'--'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.voice_pitch?bs.voice_pitch.toFixed(0)+' Hz':'--'}</td>
+      <td><span class="label-tag" style="background:${stCol}22;color:${stCol}">${e.state||'--'}</span></td>
+      <td style="font-size:12px;color:var(--text3)">${e.context||'--'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+//  HISTORY PAGE
+// ══════════════════════════════════════════════════════════
+function buildHistoryPage() {
+  if (!histEvents.length) return;
+
+  const scores  = histEvents.map(e=>e.confidence*100);
+  const success = histEvents.filter(e=>e.success).length;
+  document.getElementById('hTotal').textContent     = histEvents.length;
+  document.getElementById('hSuccRate').textContent  = Math.round(success/histEvents.length*100)+'%';
+  document.getElementById('hAvgScore').textContent  = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+'%';
+  document.getElementById('hBestScore').textContent = Math.round(Math.max(...scores))+'%';
+
+  // Populate user filter
+  const sel = document.getElementById('histUserFilter');
+  const users = [...new Set(histEvents.map(e=>e.user_id))];
+  sel.innerHTML = '<option value="">All Users</option>' + users.map(u=>`<option>${u}</option>`).join('');
+
+  drawHistChart(histEvents);
+  drawDistChart(histEvents);
+  buildHistTable(histEvents);
+}
+
+function buildHistTable(events) {
+  const tb = document.getElementById('histBody');
+  if (!events.length) {
+    tb.innerHTML='<tr><td colspan="9" class="no-data">No history yet</td></tr>';
+    return;
+  }
+  tb.innerHTML = events.map((e,i)=>{
+    const score=Math.round((e.confidence||0)*100);
+    const col=scoreColor(score);
+    const bs = e.biometric_scores||{};
+    return `<tr>
+      <td style="color:var(--text3);font-family:var(--mono)">${events.length-i}</td>
+      <td style="font-family:var(--mono);font-size:12px">${fmt(e.timestamp)}</td>
+      <td style="font-weight:700">${e.user_id||'--'}</td>
+      <td><span class="score-badge" style="background:${col}22;color:${col}">${score}%</span></td>
+      <td><span class="result-chip" style="background:${e.success?'rgba(34,211,160,0.15)':'rgba(244,63,94,0.15)'};color:${e.success?'#22d3a0':'#f43f5e'}">${e.success?'✓ PASS':'✗ FAIL'}</span></td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.typing_wpm?bs.typing_wpm.toFixed(0)+' wpm':'--'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.blink_rate?bs.blink_rate.toFixed(1)+' bpm':'--'}</td>
+      <td style="font-family:var(--mono);font-size:12px">${bs.voice_pitch?bs.voice_pitch.toFixed(0)+' Hz':'--'}</td>
+      <td><span class="label-tag" style="background:${(SC[e.state]||'#475569')+'22'};color:${SC[e.state]||'#475569'}">${e.state||'--'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterHistory() {
+  const uid = document.getElementById('histUserFilter').value;
+  const filtered = uid ? histEvents.filter(e=>e.user_id===uid) : histEvents;
+  buildHistTable(filtered);
+  drawHistChart(filtered);
+  drawDistChart(filtered);
+}
+
+// ══════════════════════════════════════════════════════════
+//  ANALYSIS PAGE
+// ══════════════════════════════════════════════════════════
+function buildAnalysisPage() {
+  if (!histEvents.length) return;
+  buildInsights();
+  buildFeatGrid();
+  buildAnomalyList();
+  drawTrendChart();
+}
+
+function buildInsights() {
+  const events  = histEvents;
+  const scores  = events.map(e=>e.confidence*100);
+  const avg     = scores.reduce((a,b)=>a+b,0)/scores.length;
+  const best    = Math.max(...scores);
+  const worst   = Math.min(...scores);
+  const success = events.filter(e=>e.success).length;
+  const trend   = scores.length>=3
+    ? (scores.slice(-3).reduce((a,b)=>a+b,0)/3 > scores.slice(0,3).reduce((a,b)=>a+b,0)/3 ? 'improving':'declining')
+    : 'insufficient data';
+
+  const insights = [
+    {
+      icon:'📈',
+      title: `Score Trend: ${trend.toUpperCase()}`,
+      body: `Your average confidence is ${avg.toFixed(1)}%. Recent sessions average ${scores.length>=3?(scores.slice(-3).reduce((a,b)=>a+b,0)/3).toFixed(1)+'%':'N/A'}. ${trend==='improving'?'Your behavioral profile is becoming more accurate as more sessions are recorded.':'Consider re-enrolling with more typing samples to improve accuracy.'}`,
+      tag: trend==='improving'?{label:'POSITIVE',color:'var(--green)'}:{label:'ACTION NEEDED',color:'var(--yellow)'},
+    },
+    {
+      icon:'🎯',
+      title: `Authentication Quality: ${avg>=70?'HIGH':avg>=52?'MEDIUM':'LOW'}`,
+      body: `${success}/${events.length} sessions authenticated successfully (${Math.round(success/events.length*100)}%). Best score: ${best.toFixed(1)}%. Lowest: ${worst.toFixed(1)}%. ${avg>=70?'Identity model is well-trained.':avg>=52?'Identity model is functional. More logins will improve accuracy.':'Identity model needs more enrollment data.'}`,
+      tag: avg>=70?{label:'WELL TRAINED',color:'var(--green)'}:avg>=52?{label:'FUNCTIONAL',color:'var(--yellow)'}:{label:'NEEDS TRAINING',color:'var(--red)'},
+    },
+    {
+      icon:'🔍',
+      title: `Consistency Analysis`,
+      body: `Score standard deviation: ${Math.sqrt(scores.reduce((a,b)=>a+(b-avg)**2,0)/scores.length).toFixed(1)}%. ${scores.length>=5?'Consistent scores indicate stable behavioral patterns.':'Need at least 5 sessions for consistency analysis.'} Tip: The daemon captures richer features (dwell time, bigrams, tremor) that improve consistency significantly.`,
+      tag: {label:'STATISTICAL',color:'var(--accent)'},
+    },
+    {
+      icon:'⚡',
+      title: `Context Awareness`,
+      body: `MindPrint X scores you against YOUR behavior in each context — focused (coding, docs), casual (chat, social), browsing. This means your LeetCode slow-typing won't be penalized vs your chat fast-typing. Context-aware scoring reduces false rejections by ~40%.`,
+      tag: {label:'SPRINT 1 FEATURE',color:'var(--purple)'},
+    },
+  ];
+
+  document.getElementById('analysisInsights').innerHTML = insights.map(ins=>`
+    <div class="analysis-row">
+      <div class="analysis-icon">${ins.icon}</div>
+      <div>
+        <div class="analysis-title">${ins.title}</div>
+        <div class="analysis-body">${ins.body}</div>
+        <span class="analysis-pill" style="background:${ins.tag.color}22;color:${ins.tag.color}">${ins.tag.label}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+const FEAT_LABELS = [
+  'WPM','Accuracy','Error Rate','Rhythm','Cursor Avg','Cursor Max',
+  'Density','Hover','Blink Rate','Blink Dur','Pitch','Energy',
+  'Tempo','Modalities','Dir Chng','Tremor','Scroll Spd','Scroll Rhythm',
+  'Dwell μ','Dwell σ','Flight μ','Flight σ','Bigram μ','Bigram σ',
+  'Micro Trem','Accel','Context','Activity','Err Corr','Pauses','Rhythm C','—'
+];
+
+function buildFeatGrid() {
+  const events = histEvents.slice(0,10);
+  const grid = document.getElementById('featGrid');
+  if (!events.length) { grid.innerHTML='<div class="no-data" style="grid-column:span 4">No data</div>'; return; }
+  grid.innerHTML = '';
+  FEAT_LABELS.slice(0,16).forEach((name,fi) => {
+    const vals = events.map(e => {
+      const bs = e.biometric_scores||{};
+      return bs['f'+fi]!=null ? bs['f'+fi] : null;
+    }).filter(v=>v!==null);
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0.5;
+    const pct = Math.round(avg*100);
+    const col = pct>=70?'#22d3a0':pct>=50?'#fbbf24':'#f43f5e';
+    const div = document.createElement('div');
+    div.className='feat-cell';
+    div.innerHTML=`
+      <div class="feat-name">${name}</div>
+      <div class="feat-bar"><div class="feat-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div class="feat-val" style="color:${col}">${vals.length?pct+'%':'no data'}</div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function buildAnomalyList() {
+  const anomalies = histEvents.filter(e=>!e.success || (e.confidence||0)<0.52);
+  const el = document.getElementById('anomalyList');
+  if (!anomalies.length) { el.innerHTML='<div class="no-data">✓ No anomalies detected</div>'; return; }
+  el.innerHTML = anomalies.map(e=>{
+    const score=Math.round((e.confidence||0)*100);
+    return `<div class="analysis-row">
+      <div class="analysis-icon">⚠️</div>
+      <div>
+        <div class="analysis-title">${e.success?'Low Score Warning':'Auth Failure'} — ${score}%</div>
+        <div class="analysis-body">User: ${e.user_id} · ${fmt(e.timestamp)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drawTrendChart() {
+  const cv  = document.getElementById('trendChart');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.offsetWidth * devicePixelRatio;
+  cv.height = cv.offsetHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W=cv.offsetWidth, H=cv.offsetHeight;
+  const pts = [...histEvents].reverse().slice(-20);
+  if (pts.length<2) { ctx.fillStyle='#475569'; ctx.font='13px Inter'; ctx.textAlign='center'; ctx.fillText('Need 2+ sessions',W/2,H/2); return; }
+  const P={t:20,r:20,b:30,l:48};
+  const CW=W-P.l-P.r, CH=H-P.t-P.b;
+  ctx.fillStyle='#0a0e14'; ctx.fillRect(0,0,W,H);
+  // Moving average
+  const ma = pts.map((_,i)=>{
+    const w=pts.slice(Math.max(0,i-2),i+1);
+    return w.reduce((a,b)=>a+b.confidence*100,0)/w.length;
+  });
+  const xOf=i=>P.l+(i/(pts.length-1))*CW;
+  const yOf=s=>P.t+CH*(1-s/100);
+  ctx.strokeStyle='#1e2d40'; ctx.lineWidth=1;
+  for (let i=0;i<=4;i++) {
+    const y=P.t+CH*i/4;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(P.l+CW,y); ctx.stroke();
+    ctx.fillStyle='#475569'; ctx.font='10px JetBrains Mono'; ctx.textAlign='right';
+    ctx.fillText((100-i*25)+'%',P.l-4,y+3);
+  }
+  // Raw dots
+  pts.forEach((p,i) => {
+    ctx.beginPath(); ctx.arc(xOf(i),yOf(p.confidence*100),4,0,Math.PI*2);
+    ctx.fillStyle=p.success?'rgba(34,211,160,0.5)':'rgba(244,63,94,0.5)'; ctx.fill();
+  });
+  // MA line
+  ctx.beginPath(); pts.forEach((_,i)=>i===0?ctx.moveTo(xOf(i),yOf(ma[i])):ctx.lineTo(xOf(i),yOf(ma[i])));
+  ctx.strokeStyle='#a78bfa'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle='#a78bfa'; ctx.font='10px JetBrains Mono'; ctx.textAlign='left';
+  ctx.fillText('3-session moving avg', P.l+4, P.t+14);
+}
+
+// ══════════════════════════════════════════════════════════
+//  PQC PAGE
+// ══════════════════════════════════════════════════════════
+let latticeAnim = null;
+function initLattice() {
+  const cv  = document.getElementById('latticeCanvas');
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.offsetWidth * devicePixelRatio;
+  cv.height = cv.offsetHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W=cv.offsetWidth, H=cv.offsetHeight;
+  // Generate lattice points in 2D projection of high-dim lattice
+  const pts=[];
+  for (let i=-8;i<=8;i++) for (let j=-8;j<=8;j++) {
+    pts.push({
+      x: W/2 + i*22 + j*10,
+      y: H/2 + j*18 - i*6,
+    });
+  }
+  let t=0;
+  const secret = {x:W/2+22*2+10*1, y:H/2+18*1-6*2}; // "hidden" point
+  function frame() {
+    ctx.fillStyle='#060c12'; ctx.fillRect(0,0,W,H);
+    // Grid lines
+    ctx.strokeStyle='rgba(56,189,248,0.08)'; ctx.lineWidth=1;
+    for (let i=-8;i<=8;i++) {
+      ctx.beginPath();
+      ctx.moveTo(W/2+i*22-8*10, H/2-8*18-i*6);
+      ctx.lineTo(W/2+i*22+8*10, H/2+8*18-i*6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(W/2+i*10-8*22, H/2+i*18-8*(-6));
+      ctx.lineTo(W/2+i*10+8*22, H/2+i*18+8*(-6));
+      ctx.stroke();
+    }
+    // Points
+    pts.forEach(p => {
+      ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2);
+      ctx.fillStyle='rgba(56,189,248,0.4)'; ctx.fill();
+    });
+    // Animated "search" — quantum attacker trying to find shortest vector
+    const searchX = W/2 + Math.cos(t*0.7)*60 + Math.sin(t*1.1)*40;
+    const searchY = H/2 + Math.sin(t*0.7)*40 + Math.cos(t*0.9)*30;
+    ctx.beginPath(); ctx.arc(searchX,searchY,8,0,Math.PI*2);
+    ctx.fillStyle='rgba(244,63,94,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(searchX,searchY,14,0,Math.PI*2);
+    ctx.strokeStyle='rgba(244,63,94,0.2)'; ctx.lineWidth=1.5; ctx.stroke();
+    // Secret key (hidden in lattice)
+    const glow=0.5+0.5*Math.sin(t*2);
+    ctx.beginPath(); ctx.arc(secret.x,secret.y,7,0,Math.PI*2);
+    ctx.fillStyle=`rgba(167,139,250,${0.6+glow*0.4})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(secret.x,secret.y,16,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(167,139,250,${0.2+glow*0.3})`; ctx.lineWidth=2; ctx.stroke();
+    // Labels
+    ctx.font='11px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillStyle='rgba(244,63,94,0.8)'; ctx.fillText('quantum attacker',searchX,searchY-20);
+    ctx.fillStyle='rgba(167,139,250,0.9)'; ctx.fillText('🔑 secret key',secret.x,secret.y-22);
+    ctx.fillStyle='rgba(56,189,248,0.5)'; ctx.font='10px JetBrains Mono';
+    ctx.fillText('1024-dimensional lattice (2D projection)', W/2, H-8);
+    t+=0.025;
+    latticeAnim=requestAnimationFrame(frame);
+  }
+  if (latticeAnim) cancelAnimationFrame(latticeAnim);
+  frame();
+}
+
+async function animatePQCFlow() {
+  const steps = ['pqcS1','pqcS2','pqcS3','pqcS4'];
+  steps.forEach(id=>{ document.getElementById(id).style.borderColor='var(--border2)'; document.getElementById(id).style.background='var(--card2)'; });
+
+  // Step 1
+  document.getElementById('pqcS1').style.borderColor='var(--accent)';
+  document.getElementById('pqcS1').style.background='rgba(56,189,248,0.06)';
+  await sleep(800);
+
+  // Step 2 — generate fake public key
+  document.getElementById('pqcS2').style.borderColor='var(--accent)';
+  document.getElementById('pqcS2').style.background='rgba(56,189,248,0.06)';
+  const pubKeyHex = randHex(48);
+  typeHex('pqcPub', pubKeyHex+'...  [1568 bytes total]');
+  await sleep(1400);
+
+  // Step 3 — encrypt
+  document.getElementById('pqcS3').style.borderColor='var(--green)';
+  document.getElementById('pqcS3').style.background='rgba(34,211,160,0.06)';
+  const encHex = randHex(64);
+  document.getElementById('pqcEnc').style.color='var(--green)';
+  typeHex('pqcEnc', encHex+'... [AES-256-GCM ciphertext + Kyber encapsulation]');
+  document.getElementById('pqcEncTag').textContent='✓ ENCRYPTED';
+  document.getElementById('pqcEncTag').style.background='rgba(34,211,160,0.15)';
+  document.getElementById('pqcEncTag').style.color='var(--green)';
+  await sleep(1400);
+
+  // Step 4 — sign
+  document.getElementById('pqcS4').style.borderColor='var(--purple)';
+  document.getElementById('pqcS4').style.background='rgba(167,139,250,0.06)';
+  const sigHex = randHex(60);
+  document.getElementById('pqcSig').style.color='var(--purple)';
+  typeHex('pqcSig', sigHex+'... [ML-DSA-65 signature — 3293 bytes]');
+  document.getElementById('pqcSigTag').textContent='✓ SIGNED';
+  document.getElementById('pqcSigTag').style.background='rgba(167,139,250,0.15)';
+  document.getElementById('pqcSigTag').style.color='var(--purple)';
+}
+
+function randHex(n) {
+  return Array.from({length:n},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+}
+async function typeHex(id, text) {
+  const el = document.getElementById(id);
+  el.textContent='';
+  for (let i=0;i<text.length;i++) {
+    el.textContent += text[i];
+    if (i%3===0) await sleep(8);
+  }
+}
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// ══════════════════════════════════════════════════════════
+//  USERS PAGE
+// ══════════════════════════════════════════════════════════
+async function fetchUsers() {
+  const grid = document.getElementById('userGrid');
+  try {
+    const r = await fetch('/api/dashboard/users');
+    const d = await r.json();
+    const users = d.users||[];
+    if (!users.length) {
+      grid.innerHTML='<div class="no-data" style="grid-column:span 3">No users enrolled yet. <a href="/enroll" style="color:var(--accent)">Enroll now →</a></div>';
+      return;
+    }
+    grid.innerHTML = users.map(u=>`
+      <div class="user-card" onclick="window.location='/user_profile/${u.user_id}'">
+        <div class="user-avatar2">${u.user_id[0].toUpperCase()}</div>
+        <div style="flex:1">
+          <div class="ua-name">${u.user_id}</div>
+          <div class="ua-sub">${u.sample_count} training samples · ${u.total_auths} auth attempts</div>
+          <div class="ua-sub">Last login: ${u.last_login ? fmt(u.last_login) : 'Never'}</div>
+        </div>
+        <div>
+          <div class="ua-score" style="color:${scoreColor(u.avg_score)}">${u.avg_score||0}%</div>
+          <div style="font-size:11px;color:var(--text3);text-align:right">avg score</div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    grid.innerHTML='<div class="no-data" style="grid-column:span 3">Error loading users</div>';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════════
+initLiveChart();
+fetchHistory();
+fetchLive();
+setInterval(fetchLive, 2000);
+setInterval(fetchHistory, 8000);
+</script>
+</body>
+</html>

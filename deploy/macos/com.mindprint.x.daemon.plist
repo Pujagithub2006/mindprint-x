@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.mindprint.x.daemon</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/opt/mindprint-x/venv/bin/python</string>
+        <string>/usr/local/opt/mindprint-x/api/server.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/usr/local/opt/mindprint-x</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>MINDPRINT_DB</key>
+        <string>/usr/local/opt/mindprint-x/data/mindprint.db</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/usr/local/var/log/mindprint.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/usr/local/var/log/mindprint-error.log</string>
+</dict>
+</plist>

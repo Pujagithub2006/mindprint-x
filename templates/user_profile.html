@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindPrint - User Profile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .profile-header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .user-id {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .enrollment-date {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .biometrics-section {
+            margin: 30px 0;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .biometric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .biometric-card {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .bio-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .bio-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .bio-stats {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .bio-stat {
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .logout-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .logout-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .dashboard-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .dashboard-btn:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👤 User Profile</h1>
+
+        <div class="profile-header">
+            <div class="user-id" id="userId">Loading...</div>
+            <div class="enrollment-date" id="enrollmentDate">Enrolled: --</div>
+        </div>
+
+        <div class="biometrics-section">
+            <div class="section-title">Enrolled Biometric Profiles</div>
+            <div class="biometric-grid" id="biometricGrid">
+                <!-- Biometric cards will be inserted here -->
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="dashboard-btn" onclick="window.location.href='/'">
+                Back to Dashboard
+            </button>
+            <button class="logout-btn" onclick="window.location.href='/login'">
+                Logout
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const userId = window.location.pathname.split('/').pop();
+
+        async function loadProfile() {
+            try {
+                const response = await fetch(`/api/profile/${userId}`);
+                
+                if (!response.ok) {
+                    throw new Error('User not found');
+                }
+                
+                const profile = await response.json();
+                
+                // Update header
+                document.getElementById('userId').textContent = profile.user_id;
+                
+                const enrollDate = new Date(profile.created_at);
+                document.getElementById('enrollmentDate').textContent = 
+                    'Enrolled: ' + enrollDate.toLocaleDateString();
+                
+                // Display biometrics
+                const grid = document.getElementById('biometricGrid');
+                grid.innerHTML = '';
+                
+                const biometrics = profile.biometrics || {};
+                
+                // Typing
+                if (biometrics.typing) {
+                    grid.innerHTML += createBiometricCard(
+                        '⌨️',
+                        'Typing Pattern',
+                        [
+                            `WPM: ${biometrics.typing.wpm.toFixed(1)}`,
+                            `Accuracy: ${biometrics.typing.accuracy.toFixed(1)}%`,
+                            `Samples: ${biometrics.typing.samples}`
+                        ]
+                    );
+                }
+                
+                // Cursor
+                if (biometrics.cursor) {
+                    grid.innerHTML += createBiometricCard(
+                        '🖱️',
+                        'Cursor Movement',
+                        [
+                            `Avg Speed: ${biometrics.cursor.avg_speed.toFixed(1)}`,
+                            `Max Speed: ${biometrics.cursor.max_speed.toFixed(1)}`,
+                            `Movements: ${biometrics.cursor.movements}`
+                        ]
+                    );
+                }
+                
+                // Blink
+                if (biometrics.blink) {
+                    grid.innerHTML += createBiometricCard(
+                        '👁️',
+                        'Eye Blink Pattern',
+                        [
+                            `Blinks/Min: ${biometrics.blink.blinks_per_min.toFixed(1)}`,
+                            `Total Blinks: ${biometrics.blink.total_blinks}`,
+                            `Avg Duration: ${biometrics.blink.avg_blink_duration.toFixed(0)}ms`
+                        ]
+                    );
+                }
+                
+                // Voice
+                if (biometrics.voice) {
+                    grid.innerHTML += createBiometricCard(
+                        '🎤',
+                        'Voice Biometric',
+                        [
+                            `Pitch: ${biometrics.voice.pitch_avg.toFixed(1)} Hz`,
+                            `Energy: ${biometrics.voice.energy_avg.toFixed(2)}`,
+                            `Samples: ${biometrics.voice.samples}`
+                        ]
+                    );
+                }
+                
+            } catch (error) {
+                alert('Error loading profile: ' + error.message);
+                window.location.href = '/';
+            }
+        }
+
+        function createBiometricCard(icon, name, stats) {
+            return `
+                <div class="biometric-card">
+                    <div class="bio-icon">${icon}</div>
+                    <div class="bio-name">${name}</div>
+                    <div class="bio-stats">
+                        ${stats.map(stat => `<div class="bio-stat">${stat}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

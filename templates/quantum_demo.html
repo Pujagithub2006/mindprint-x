@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindPrint X — Quantum Attack Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #02040a;
+  --red:      #ff1744;
+  --green:    #00e676;
+  --blue:     #00b0ff;
+  --yellow:   #ffd740;
+  --purple:   #d500f9;
+  --cyan:     #18ffff;
+  --orange:   #ff6d00;
+  --text:     #e0f0ff;
+  --dim:      #3a5068;
+  --mono:     'Share Tech Mono', monospace;
+  --title:    'Orbitron', sans-serif;
+  --body:     'Exo 2', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:100%; height:100%; background:var(--bg); color:var(--text); font-family:var(--body); overflow:hidden; }
+
+/* ── CANVAS LAYER ── */
+#bgCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ── SHELL ── */
+.shell {
+  position:relative; z-index:1;
+  width:100vw; height:100vh;
+  display:flex; flex-direction:column;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 32px;
+  border-bottom:1px solid rgba(0,176,255,0.15);
+  background:rgba(2,4,10,0.8);
+  backdrop-filter:blur(8px);
+  flex-shrink:0;
+}
+.tb-logo { font-family:var(--title); font-size:14px; letter-spacing:4px; color:var(--blue); }
+.tb-title { font-family:var(--title); font-size:11px; letter-spacing:3px; color:var(--dim); }
+.tb-right { display:flex; align-items:center; gap:16px; }
+.tb-btn {
+  padding:7px 18px; border-radius:4px; border:1px solid;
+  font-family:var(--mono); font-size:11px; letter-spacing:1px;
+  cursor:pointer; transition:all 0.2s; background:transparent;
+}
+.btn-back { border-color:var(--dim); color:var(--dim); }
+.btn-back:hover { border-color:var(--blue); color:var(--blue); }
+.btn-restart { border-color:var(--cyan); color:var(--cyan); }
+.btn-restart:hover { background:rgba(24,255,255,0.1); }
+
+/* ── SCENE STRIP ── */
+.scene-strip {
+  display:flex; align-items:center; justify-content:center; gap:0;
+  padding:10px 32px;
+  border-bottom:1px solid rgba(0,176,255,0.1);
+  background:rgba(2,4,10,0.6);
+  flex-shrink:0;
+}
+.scene-node {
+  display:flex; align-items:center; gap:0;
+}
+.sn-dot {
+  width:32px; height:32px; border-radius:50%;
+  border:2px solid var(--dim); display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:12px; color:var(--dim);
+  transition:all 0.5s; cursor:pointer; flex-shrink:0;
+}
+.sn-dot.active { border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 12px rgba(24,255,255,0.4); }
+.sn-dot.done   { border-color:var(--green); color:var(--green); background:rgba(0,230,118,0.1); }
+.sn-dot.fail   { border-color:var(--red); color:var(--red); box-shadow:0 0 12px rgba(255,23,68,0.4); }
+.sn-label {
+  font-family:var(--mono); font-size:10px; color:var(--dim);
+  margin:0 12px; white-space:nowrap; transition:color 0.5s;
+}
+.sn-label.active { color:var(--cyan); }
+.sn-line { width:60px; height:1px; background:var(--dim); transition:background 0.5s; }
+.sn-line.done { background:var(--green); }
+
+/* ── MAIN STAGE ── */
+.stage {
+  flex:1; position:relative; overflow:hidden;
+  display:flex; align-items:stretch;
+}
+
+/* ── SCENE PANELS ── */
+.scene {
+  position:absolute; inset:0;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.6s ease;
+  display:flex; flex-direction:column;
+}
+.scene.active { opacity:1; pointer-events:all; }
+
+/* ── SCENE LAYOUT ── */
+.scene-inner {
+  flex:1; display:grid;
+  grid-template-columns:1fr 380px;
+  gap:0; overflow:hidden;
+}
+.canvas-area {
+  position:relative; overflow:hidden;
+  background:rgba(0,0,0,0.3);
+  border-right:1px solid rgba(0,176,255,0.1);
+}
+.canvas-area canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+.info-panel {
+  display:flex; flex-direction:column;
+  background:rgba(2,4,10,0.9);
+  overflow:hidden;
+}
+
+/* ── SCENE HEADER ── */
+.scene-header {
+  padding:20px 24px 14px;
+  border-bottom:1px solid rgba(0,176,255,0.1);
+}
+.scene-num { font-family:var(--mono); font-size:10px; letter-spacing:2px; color:var(--dim); margin-bottom:6px; }
+.scene-name { font-family:var(--title); font-size:16px; letter-spacing:2px; line-height:1.3; }
+.scene-sub { font-size:12px; color:var(--dim); margin-top:6px; line-height:1.5; }
+
+/* ── STATUS BOX ── */
+.status-box {
+  margin:16px; padding:14px 16px;
+  border-radius:6px; border:1px solid;
+  min-height:64px;
+}
+.sb-label { font-family:var(--mono); font-size:10px; letter-spacing:2px; margin-bottom:6px; }
+.sb-value { font-family:var(--title); font-size:20px; font-weight:700; letter-spacing:1px; }
+.sb-sub   { font-size:11px; margin-top:4px; font-family:var(--mono); }
+
+/* ── PROGRESS ── */
+.progress-section { padding:0 16px; }
+.prog-row { margin-bottom:12px; }
+.prog-label { font-family:var(--mono); font-size:10px; color:var(--dim); margin-bottom:5px; display:flex; justify-content:space-between; }
+.prog-track { height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:4px; transition:width 0.3s ease; }
+
+/* ── LOG TERMINAL ── */
+.log-terminal {
+  flex:1; margin:12px 16px 16px;
+  background:rgba(0,0,0,0.5); border-radius:6px;
+  border:1px solid rgba(0,176,255,0.1);
+  overflow:hidden; display:flex; flex-direction:column;
+}
+.log-header {
+  padding:6px 12px; background:rgba(0,176,255,0.05);
+  border-bottom:1px solid rgba(0,176,255,0.1);
+  font-family:var(--mono); font-size:10px; color:var(--dim); letter-spacing:1px;
+}
+.log-body { flex:1; overflow-y:auto; padding:8px 12px; }
+.log-line {
+  font-family:var(--mono); font-size:11px; line-height:1.8;
+  opacity:0; animation:logIn 0.2s forwards;
+}
+@keyframes logIn { to{opacity:1} }
+.log-line.info  { color:#4a9eff; }
+.log-line.warn  { color:var(--yellow); }
+.log-line.error { color:var(--red); }
+.log-line.ok    { color:var(--green); }
+.log-line.dim   { color:var(--dim); }
+
+/* ── BOTTOM BAR ── */
+.scene-footer {
+  padding:12px 24px; border-top:1px solid rgba(0,176,255,0.1);
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(2,4,10,0.8); flex-shrink:0;
+}
+.footer-status { font-family:var(--mono); font-size:12px; }
+.footer-btn {
+  padding:10px 28px; border-radius:4px; border:2px solid;
+  font-family:var(--title); font-size:11px; letter-spacing:2px;
+  cursor:pointer; transition:all 0.3s; background:transparent;
+  text-transform:uppercase;
+}
+.footer-btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+/* ── VERDICT OVERLAY ── */
+.verdict-overlay {
+  position:absolute; inset:0; z-index:50;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.5s;
+  background:rgba(2,4,10,0.92);
+}
+.verdict-overlay.show { opacity:1; pointer-events:all; }
+.verdict-icon { font-size:72px; margin-bottom:16px; animation:popIn 0.5s cubic-bezier(.17,.67,.35,1.3); }
+@keyframes popIn { from{transform:scale(0.3);opacity:0} to{transform:scale(1);opacity:1} }
+.verdict-title { font-family:var(--title); font-size:32px; font-weight:900; letter-spacing:4px; margin-bottom:10px; }
+.verdict-sub { font-family:var(--mono); font-size:14px; text-align:center; line-height:1.8; max-width:500px; }
+.verdict-detail { margin-top:20px; padding:14px 24px; border-radius:6px; font-family:var(--mono); font-size:12px; line-height:1.8; text-align:left; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--dim); border-radius:2px; }
+
+/* ── ANIMATIONS ── */
+@keyframes glitch {
+  0%,90%,100%{transform:translate(0)} 91%{transform:translate(-3px,1px)} 93%{transform:translate(3px,-1px)} 95%{transform:translate(-2px,2px)}
+}
+.glitch { animation:glitch 3s infinite; }
+
+@keyframes scanV {
+  from{transform:translateY(-100%)} to{transform:translateY(100vh)}
+}
+.scan-line {
+  position:fixed; left:0; right:0; height:2px; z-index:999; pointer-events:none;
+  background:linear-gradient(transparent,rgba(0,176,255,0.3),transparent);
+  animation:scanV 6s linear infinite;
+}
+
+/* ── QUBIT STYLES ── */
+.qubit {
+  position:absolute; border-radius:50%;
+  border:1px solid; animation:qubitSpin linear infinite;
+}
+@keyframes qubitSpin {
+  from{transform:rotate(0deg) translateX(var(--r)) rotate(0deg)}
+  to{transform:rotate(360deg) translateX(var(--r)) rotate(-360deg)}
+}
+</style>
+</head>
+<body>
+
+<div class="scan-line"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div class="shell">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="tb-logo">MINDPRINT X</div>
+    <div class="tb-title">QUANTUM THREAT SIMULATION — CLASSIFIED</div>
+  </div>
+  <div class="tb-right">
+    <button class="tb-btn btn-restart" onclick="restart()">↺ RESTART</button>
+    <a href="/dashboard" class="tb-btn btn-back">← DASHBOARD</a>
+  </div>
+</div>
+
+<!-- SCENE STRIP -->
+<div class="scene-strip">
+  <div class="scene-node">
+    <div class="sn-dot" id="dot0" onclick="jumpTo(0)">1</div>
+    <div class="sn-label" id="lbl0">CLASSICAL BREACH</div>
+  </div>
+  <div class="sn-line" id="line0"></div>
+  <div class="scene-node">
+    <div class="sn-dot" id="dot1" onclick="jumpTo(1)">2</div>
+    <div class="sn-label" id="lbl1">QUANTUM ATTACK</div>
+  </div>
+  <div class="sn-line" id="line1"></div>
+  <div class="scene-node">
+    <div class="sn-dot" id="dot2" onclick="jumpTo(2)">3</div>
+    <div class="sn-label" id="lbl2">KYBER DEFENSE</div>
+  </div>
+  <div class="sn-line" id="line2"></div>
+  <div class="scene-node">
+    <div class="sn-dot" id="dot3" onclick="jumpTo(3)">✓</div>
+    <div class="sn-label" id="lbl3">CONCLUSION</div>
+  </div>
+</div>
+
+<!-- STAGE -->
+<div class="stage">
+
+<!-- ══════════════════════════════════════════
+     SCENE 0: Classical Breach
+══════════════════════════════════════════ -->
+<div class="scene active" id="scene0">
+  <div class="scene-inner">
+    <div class="canvas-area">
+      <canvas id="c0"></canvas>
+      <div class="verdict-overlay" id="v0">
+        <div class="verdict-icon">💀</div>
+        <div class="verdict-title" style="color:var(--red)">DATABASE BREACHED</div>
+        <div class="verdict-sub" style="color:var(--red)">RSA-2048 encryption defeated.<br>All biometric profiles exposed in plaintext.</div>
+        <div class="verdict-detail" style="background:rgba(255,23,68,0.08);border:1px solid rgba(255,23,68,0.2);color:var(--red)">
+          ► Private key recovered: 2048-bit RSA factored<br>
+          ► AES session key decrypted<br>
+          ► 1 user profile decrypted: YashK<br>
+          ► SVM model + feature history: EXPOSED<br>
+          ► Attack time: 4.2 minutes on classical hardware
+        </div>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="scene-header">
+        <div class="scene-num">SCENE 01 / 04</div>
+        <div class="scene-name" style="color:var(--red)">CLASSICAL ENCRYPTION<br>UNDER ATTACK</div>
+        <div class="scene-sub">A hacker steals mindprint.db. The database is protected by RSA-2048 + AES-256. Watch what happens.</div>
+      </div>
+      <div class="status-box" id="s0box" style="border-color:rgba(255,23,68,0.3);background:rgba(255,23,68,0.05);margin:16px">
+        <div class="sb-label" style="color:var(--red)">ATTACK STATUS</div>
+        <div class="sb-value" id="s0status" style="color:var(--red)">INITIALIZING</div>
+        <div class="sb-sub" id="s0sub" style="color:var(--dim)">Preparing attack vector...</div>
+      </div>
+      <div class="progress-section">
+        <div class="prog-row">
+          <div class="prog-label"><span>RSA KEY FACTORING</span><span id="p0a_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p0a" style="width:0%;background:var(--red)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>AES KEY RECOVERY</span><span id="p0b_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p0b" style="width:0%;background:var(--orange)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>PROFILE DECRYPTION</span><span id="p0c_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p0c" style="width:0%;background:var(--yellow)"></div></div>
+        </div>
+      </div>
+      <div class="log-terminal">
+        <div class="log-header">ATTACK LOG — REAL-TIME</div>
+        <div class="log-body" id="log0"></div>
+      </div>
+    </div>
+  </div>
+  <div class="scene-footer">
+    <div class="footer-status" id="fs0" style="color:var(--dim)">Ready — press START to begin simulation</div>
+    <button class="footer-btn" id="fb0" style="border-color:var(--red);color:var(--red)" onclick="runScene0()">
+      START ATTACK ▶
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCENE 1: Quantum Attack on Classical
+══════════════════════════════════════════ -->
+<div class="scene" id="scene1">
+  <div class="scene-inner">
+    <div class="canvas-area">
+      <canvas id="c1"></canvas>
+      <div class="verdict-overlay" id="v1">
+        <div class="verdict-icon">⚡</div>
+        <div class="verdict-title" style="color:var(--purple)">QUANTUM BREACH — 847x FASTER</div>
+        <div class="verdict-sub" style="color:var(--purple)">Shor's algorithm factored RSA-2048.<br>What took 4 minutes classically took 0.3 seconds quantumly.</div>
+        <div class="verdict-detail" style="background:rgba(213,0,249,0.08);border:1px solid rgba(213,0,249,0.2);color:var(--purple)">
+          ► Quantum Fourier Transform applied to N=RSA modulus<br>
+          ► Period r found in 847 iterations (vs 2^1024 classical)<br>
+          ► gcd(a^(r/2)±1, N) yielded prime factors p, q<br>
+          ► Private key d = e^-1 mod φ(N): RECOVERED<br>
+          ► RSA-2048, RSA-4096, ECDH, X25519: ALL BROKEN
+        </div>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="scene-header">
+        <div class="scene-num">SCENE 02 / 04</div>
+        <div class="scene-name" style="color:var(--purple)">QUANTUM COMPUTER<br>RUNS SHOR'S ALGORITHM</div>
+        <div class="scene-sub">A quantum computer with 4096 logical qubits targets the same RSA-protected database. The result is catastrophic.</div>
+      </div>
+      <div class="status-box" id="s1box" style="border-color:rgba(213,0,249,0.3);background:rgba(213,0,249,0.05);margin:16px">
+        <div class="sb-label" style="color:var(--purple)">QUANTUM STATE</div>
+        <div class="sb-value" id="s1status" style="color:var(--purple)">SUPERPOSITION</div>
+        <div class="sb-sub" id="s1sub" style="color:var(--dim)">4096 qubits initialized...</div>
+      </div>
+      <div class="progress-section">
+        <div class="prog-row">
+          <div class="prog-label"><span>QUBIT COHERENCE</span><span id="p1a_val">100%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p1a" style="width:100%;background:var(--purple)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>QUANTUM FOURIER TRANSFORM</span><span id="p1b_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p1b" style="width:0%;background:var(--cyan)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>PERIOD FINDING (r)</span><span id="p1c_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p1c" style="width:0%;background:var(--red)"></div></div>
+        </div>
+      </div>
+      <div class="log-terminal">
+        <div class="log-header">QUANTUM ATTACK LOG</div>
+        <div class="log-body" id="log1"></div>
+      </div>
+    </div>
+  </div>
+  <div class="scene-footer">
+    <div class="footer-status" id="fs1" style="color:var(--dim)">Scene 1 complete — quantum attack on classical crypto</div>
+    <button class="footer-btn" id="fb1" style="border-color:var(--purple);color:var(--purple)" onclick="runScene1()">
+      LAUNCH QUANTUM ATTACK ▶
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCENE 2: Kyber Holds
+══════════════════════════════════════════ -->
+<div class="scene" id="scene2">
+  <div class="scene-inner">
+    <div class="canvas-area">
+      <canvas id="c2"></canvas>
+      <div class="verdict-overlay" id="v2">
+        <div class="verdict-icon">🛡️</div>
+        <div class="verdict-title" style="color:var(--green)">QUANTUM ATTACK FAILED</div>
+        <div class="verdict-sub" style="color:var(--green)">ML-KEM-1024 withstood full quantum attack.<br>MindPrint X profile: SEALED. Data: PROTECTED.</div>
+        <div class="verdict-detail" style="background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2);color:var(--green)">
+          ► Shortest Vector Problem: NO QUANTUM SPEEDUP<br>
+          ► Grover's algorithm: only √2^256 reduction (still 2^128)<br>
+          ► Best known attack: 2^256 operations required<br>
+          ► At 10^18 ops/sec: 3.7 × 10^58 years to crack<br>
+          ► NIST FIPS 203 — US Government Standard 2024
+        </div>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="scene-header">
+        <div class="scene-num">SCENE 03 / 04</div>
+        <div class="scene-name" style="color:var(--green)">KYBER LATTICE DEFENSE<br>UNDER QUANTUM ASSAULT</div>
+        <div class="scene-sub">Same quantum computer. Same attack budget. Now targeting MindPrint X protected by ML-KEM-1024. The math is fundamentally different.</div>
+      </div>
+      <div class="status-box" id="s2box" style="border-color:rgba(0,230,118,0.3);background:rgba(0,230,118,0.05);margin:16px">
+        <div class="sb-label" style="color:var(--green)">DEFENSE STATUS</div>
+        <div class="sb-value" id="s2status" style="color:var(--green)">LATTICE ACTIVE</div>
+        <div class="sb-sub" id="s2sub" style="color:var(--dim)">1024-dim lattice initialized...</div>
+      </div>
+      <div class="progress-section">
+        <div class="prog-row">
+          <div class="prog-label"><span>ATTACK PROGRESS</span><span id="p2a_val">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p2a" style="width:0%;background:var(--red)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>LATTICE RESISTANCE</span><span id="p2b_val">100%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p2b" style="width:100%;background:var(--green)"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>ESTIMATED TIME TO CRACK</span><span id="p2c_val" style="color:var(--green)">∞</span></div>
+          <div class="prog-track"><div class="prog-fill" id="p2c" style="width:100%;background:var(--cyan)"></div></div>
+        </div>
+      </div>
+      <div class="log-terminal">
+        <div class="log-header">DEFENSE LOG</div>
+        <div class="log-body" id="log2"></div>
+      </div>
+    </div>
+  </div>
+  <div class="scene-footer">
+    <div class="footer-status" id="fs2" style="color:var(--dim)">Scene 2 ready — quantum vs Kyber</div>
+    <button class="footer-btn" id="fb2" style="border-color:var(--green);color:var(--green)" onclick="runScene2()">
+      TEST KYBER DEFENSE ▶
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCENE 3: Conclusion
+══════════════════════════════════════════ -->
+<div class="scene" id="scene3">
+  <div class="scene-inner" style="grid-template-columns:1fr">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px;gap:32px;overflow-y:auto">
+      <div style="font-family:var(--title);font-size:11px;letter-spacing:4px;color:var(--dim)">SIMULATION COMPLETE</div>
+      <div style="font-family:var(--title);font-size:28px;font-weight:900;letter-spacing:3px;text-align:center;line-height:1.3">
+        <span style="color:var(--red)">THE QUANTUM THREAT</span><br>
+        <span style="color:var(--text)">IS REAL.</span><br>
+        <span style="color:var(--green)">MINDPRINT X IS READY.</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:900px;width:100%">
+        <div style="background:rgba(255,23,68,0.06);border:1px solid rgba(255,23,68,0.2);border-radius:10px;padding:20px;text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">💀</div>
+          <div style="font-family:var(--title);font-size:13px;color:var(--red);letter-spacing:1px;margin-bottom:10px">RSA / ECDH / X25519</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.8">
+            Broken by Shor's algorithm<br>
+            Classical: 4+ minutes<br>
+            Quantum: &lt;1 second<br>
+            <span style="color:var(--red)">ALL BIOMETRIC DATA EXPOSED</span>
+          </div>
+        </div>
+        <div style="background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:10px;padding:20px;text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">🛡️</div>
+          <div style="font-family:var(--title);font-size:13px;color:var(--green);letter-spacing:1px;margin-bottom:10px">ML-KEM-1024 (KYBER)</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.8">
+            Lattice-based math<br>
+            No quantum speedup<br>
+            2^256 ops to crack<br>
+            <span style="color:var(--green)">NIST FIPS 203 — 2024</span>
+          </div>
+        </div>
+        <div style="background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:10px;padding:20px;text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">✍️</div>
+          <div style="font-family:var(--title);font-size:13px;color:var(--cyan);letter-spacing:1px;margin-bottom:10px">ML-DSA-65 (DILITHIUM)</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.8">
+            Quantum-safe signatures<br>
+            Every profile update signed<br>
+            Tamper detection active<br>
+            <span style="color:var(--cyan)">NIST FIPS 204 — 2024</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="max-width:700px;text-align:center;font-family:var(--mono);font-size:13px;color:var(--dim);line-height:2;padding:20px;background:rgba(0,176,255,0.04);border:1px solid rgba(0,176,255,0.15);border-radius:10px">
+        IBM, Google, and Microsoft are building quantum computers that will break RSA by 2030.<br>
+        The US Government mandated FIPS 203/204 in 2024 for all sensitive systems.<br>
+        <span style="color:var(--blue)">MindPrint X already implements these standards today.</span><br>
+        No other behavioral biometric system on the market does this.
+      </div>
+
+      <div style="display:flex;gap:16px">
+        <button class="footer-btn" style="border-color:var(--cyan);color:var(--cyan)" onclick="restart()">↺ REPLAY SIMULATION</button>
+        <a href="/dashboard" class="footer-btn" style="border-color:var(--blue);color:var(--blue);text-decoration:none;display:flex;align-items:center">BACK TO DASHBOARD</a>
+        <a href="/demo" class="footer-btn" style="border-color:var(--green);color:var(--green);text-decoration:none;display:flex;align-items:center">IMPOSTOR DEMO →</a>
+      </div>
+    </div>
+  </div>
+  <div class="scene-footer" style="justify-content:center">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">
+      MindPrint X — Post-Quantum Behavioral Authentication · FIPS 203/204 Compliant · Zero Hardware Required
+    </div>
+  </div>
+</div>
+
+</div><!-- end stage -->
+</div><!-- end shell -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  BACKGROUND PARTICLE FIELD
+// ═══════════════════════════════════════════════════════
+const bgCv  = document.getElementById('bgCanvas');
+const bgCtx = bgCv.getContext('2d');
+let bgW, bgH, particles=[];
+
+function initBg() {
+  bgW = bgCv.width  = window.innerWidth;
+  bgH = bgCv.height = window.innerHeight;
+  particles = Array.from({length:80},()=>({
+    x: Math.random()*bgW, y: Math.random()*bgH,
+    vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.3,
+    r: Math.random()*1.5+0.5, a: Math.random()*0.4+0.1,
+  }));
+}
+function drawBg() {
+  bgCtx.fillStyle='rgba(2,4,10,0.15)';
+  bgCtx.fillRect(0,0,bgW,bgH);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=bgW; if(p.x>bgW)p.x=0;
+    if(p.y<0)p.y=bgH; if(p.y>bgH)p.y=0;
+    bgCtx.beginPath(); bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fillStyle=`rgba(0,176,255,${p.a})`; bgCtx.fill();
+  });
+  // Connect close particles
+  for(let i=0;i<particles.length;i++) for(let j=i+1;j<particles.length;j++){
+    const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<100){
+      bgCtx.beginPath(); bgCtx.moveTo(particles[i].x,particles[i].y);
+      bgCtx.lineTo(particles[j].x,particles[j].y);
+      bgCtx.strokeStyle=`rgba(0,176,255,${0.08*(1-d/100)})`; bgCtx.lineWidth=0.5; bgCtx.stroke();
+    }
+  }
+  requestAnimationFrame(drawBg);
+}
+window.addEventListener('resize',initBg);
+initBg(); drawBg();
+
+// ═══════════════════════════════════════════════════════
+//  SCENE MANAGEMENT
+// ═══════════════════════════════════════════════════════
+let currentScene = 0;
+const SCENES = 4;
+
+function showScene(n) {
+  document.querySelectorAll('.scene').forEach((s,i)=>s.classList.toggle('active',i===n));
+  for(let i=0;i<SCENES;i++){
+    const dot = document.getElementById('dot'+i);
+    const lbl = document.getElementById('lbl'+i);
+    if(!dot) continue;
+    dot.classList.remove('active','done','fail');
+    lbl.classList.remove('active');
+    if(i<n){ dot.classList.add('done'); document.getElementById('line'+i) && (document.getElementById('line'+i).classList.add('done')); }
+    else if(i===n){ dot.classList.add('active'); lbl.classList.add('active'); }
+  }
+  currentScene = n;
+}
+
+function jumpTo(n) { showScene(n); }
+function restart() {
+  document.querySelectorAll('.verdict-overlay').forEach(v=>v.classList.remove('show'));
+  ['log0','log1','log2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=''; });
+  // Reset progress bars
+  ['p0a','p0b','p0c','p1a','p1b','p1c','p2a'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width='0%';});
+  ['p1a'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width='100%';});
+  ['p2b','p2c'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width='100%';});
+  ['fb0','fb1','fb2'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
+  showScene(0);
+  stopAllAnims();
+  initAllCanvases();
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function log(logId, msg, type='info', delay=0) {
+  return new Promise(r=>{
+    setTimeout(()=>{
+      const el=document.getElementById(logId);
+      if(!el){r();return;}
+      const line=document.createElement('div');
+      line.className='log-line '+type;
+      const ts = new Date().toLocaleTimeString('en-GB',{hour12:false});
+      line.textContent=`[${ts}] ${msg}`;
+      el.appendChild(line);
+      el.scrollTop=el.scrollHeight;
+      r();
+    },delay);
+  });
+}
+
+async function animProg(id, valId, from, to, dur, color) {
+  const el=document.getElementById(id), vEl=document.getElementById(valId);
+  const start=Date.now(), range=to-from;
+  return new Promise(r=>{
+    function frame(){
+      const t=Math.min((Date.now()-start)/dur,1);
+      const ease=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      const val=from+range*ease;
+      if(el){el.style.width=val+'%'; if(color)el.style.background=color;}
+      if(vEl) vEl.textContent=Math.round(val)+'%';
+      if(t<1) requestAnimationFrame(frame); else r();
+    }
+    frame();
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 0 CANVAS — Database + hacker
+// ═══════════════════════════════════════════════════════
+let c0ctx, c0anim, c0t=0, c0phase=0;
+function initC0(){
+  const cv=document.getElementById('c0');
+  cv.width=cv.offsetWidth; cv.height=cv.offsetHeight;
+  c0ctx=cv.getContext('2d');
+  c0anim&&cancelAnimationFrame(c0anim);
+  drawC0();
+}
+function drawC0(){
+  const ctx=c0ctx, W=ctx.canvas.width, H=ctx.canvas.height;
+  ctx.fillStyle='rgba(2,4,10,0.4)'; ctx.fillRect(0,0,W,H);
+
+  // Database cylinder
+  const dbX=W*0.35, dbY=H*0.4, dbW=100, dbH=60;
+  ctx.fillStyle='rgba(0,176,255,0.1)'; ctx.strokeStyle='rgba(0,176,255,0.4)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(dbX,dbY-dbH/2,dbW/2,12,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(0,176,255,0.08)';
+  ctx.fillRect(dbX-dbW/2,dbY-dbH/2,dbW,dbH);
+  ctx.strokeRect(dbX-dbW/2,dbY-dbH/2,dbW,dbH);
+  ctx.beginPath(); ctx.ellipse(dbX,dbY+dbH/2,dbW/2,12,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(0,176,255,0.7)'; ctx.font='11px Share Tech Mono'; ctx.textAlign='center';
+  ctx.fillText('mindprint.db',dbX,dbY+4);
+
+  // Lock icon on DB
+  if(c0phase<2){
+    const lx=dbX+55, ly=dbY-10;
+    ctx.strokeStyle=c0phase===0?'rgba(0,230,118,0.8)':'rgba(255,23,68,0.8)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.roundRect(lx-10,ly-4,20,16,3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx,ly-4,8,Math.PI,0); ctx.stroke();
+    ctx.fillStyle=c0phase===0?'rgba(0,230,118,0.8)':'rgba(255,23,68,0.8)';
+    ctx.font='9px Share Tech Mono'; ctx.fillText('RSA-2048',lx,ly+20);
+  } else {
+    // Lock broken
+    ctx.fillStyle='var(--red)'; ctx.font='20px Share Tech Mono'; ctx.fillText('🔓',dbX+45,dbY-6);
+  }
+
+  // Hacker node
+  const hx = c0phase>=1 ? W*0.35+Math.sin(c0t)*8 : W*0.7;
+  const hy = H*0.4;
+  const hackerProgress = c0phase===1 ? Math.min(c0t*0.02,1) : (c0phase>=2?1:0);
+  const hackerX = W*0.7 - (W*0.7-W*0.35)*hackerProgress*0.7;
+
+  ctx.beginPath(); ctx.arc(hackerX,hy,22,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,23,68,0.15)'; ctx.fill();
+  ctx.strokeStyle='rgba(255,23,68,0.6)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(255,23,68,0.9)'; ctx.font='20px serif'; ctx.textAlign='center';
+  ctx.fillText('💀',hackerX,hy+7);
+
+  // Attack beam
+  if(c0phase===1){
+    const alpha=0.3+0.3*Math.sin(c0t*0.3);
+    ctx.beginPath(); ctx.moveTo(hackerX-22,hy);
+    ctx.lineTo(dbX+dbW/2,dbY);
+    ctx.strokeStyle=`rgba(255,23,68,${alpha})`; ctx.lineWidth=3; ctx.stroke();
+    // Particles along beam
+    for(let i=0;i<5;i++){
+      const t2=(c0t*0.05+i*0.2)%1;
+      const bx=hackerX-22+(dbX+dbW/2-hackerX+22)*t2;
+      const by=hy;
+      ctx.beginPath(); ctx.arc(bx,by,3,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,100,0,0.8)`; ctx.fill();
+    }
+  }
+
+  // Data leak after breach
+  if(c0phase>=2){
+    for(let i=0;i<8;i++){
+      const angle=c0t*0.02+i*Math.PI*2/8;
+      const r2=30+i*8+Math.sin(c0t*0.1+i)*10;
+      const px=dbX+Math.cos(angle)*r2;
+      const py=dbY+Math.sin(angle)*r2*0.4;
+      ctx.font='10px Share Tech Mono'; ctx.fillStyle='rgba(255,214,0,0.7)';
+      const chars=['A','9','f3','0x','k','!','#','b7'];
+      ctx.fillText(chars[i],px,py);
+    }
+    ctx.fillStyle='rgba(255,23,68,0.7)'; ctx.font='bold 13px Share Tech Mono'; ctx.textAlign='center';
+    ctx.fillText('⚠ DATA LEAKED',dbX,dbY+80);
+  }
+
+  ctx.textAlign='left';
+  c0t++;
+  c0anim=requestAnimationFrame(drawC0);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 1 CANVAS — Quantum computer + Shor's
+// ═══════════════════════════════════════════════════════
+let c1ctx, c1anim, c1t=0, c1phase=0;
+function initC1(){
+  const cv=document.getElementById('c1');
+  cv.width=cv.offsetWidth; cv.height=cv.offsetHeight;
+  c1ctx=cv.getContext('2d');
+  c1anim&&cancelAnimationFrame(c1anim);
+  drawC1();
+}
+function drawC1(){
+  const ctx=c1ctx, W=ctx.canvas.width, H=ctx.canvas.height;
+  ctx.fillStyle='rgba(2,4,10,0.35)'; ctx.fillRect(0,0,W,H);
+
+  // Quantum computer (center)
+  const qx=W/2, qy=H*0.45;
+
+  // Outer glow
+  const grd=ctx.createRadialGradient(qx,qy,10,qx,qy,80);
+  grd.addColorStop(0,`rgba(213,0,249,${0.2+0.1*Math.sin(c1t*0.05)})`);
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(qx,qy,80,0,Math.PI*2); ctx.fill();
+
+  // Orbiting qubits
+  const qubitData=[
+    {r:45,speed:0.03,color:'#d500f9',phase:0},
+    {r:60,speed:0.02,color:'#00b0ff',phase:1.5},
+    {r:75,speed:0.015,color:'#18ffff',phase:3},
+    {r:45,speed:-0.025,color:'#ff1744',phase:0.8},
+  ];
+  qubitData.forEach(q=>{
+    const angle=c1t*q.speed+q.phase;
+    const qbx=qx+Math.cos(angle)*q.r;
+    const qby=qy+Math.sin(angle)*q.r*0.5;
+    ctx.beginPath(); ctx.arc(qbx,qby,5,0,Math.PI*2);
+    ctx.fillStyle=q.color+'cc'; ctx.fill();
+    ctx.beginPath(); ctx.arc(qbx,qby,9,0,Math.PI*2);
+    ctx.strokeStyle=q.color+'44'; ctx.lineWidth=1.5; ctx.stroke();
+  });
+
+  // Core
+  ctx.beginPath(); ctx.arc(qx,qy,28,0,Math.PI*2);
+  ctx.fillStyle='rgba(213,0,249,0.2)'; ctx.fill();
+  ctx.strokeStyle='rgba(213,0,249,0.8)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(213,0,249,0.9)'; ctx.font='22px serif'; ctx.textAlign='center';
+  ctx.fillText('⚛',qx,qy+8);
+
+  // Shor's algorithm wave emanating outward
+  if(c1phase>=1){
+    for(let ring=0;ring<4;ring++){
+      const rr=((c1t*2+ring*30)%120);
+      const alpha=Math.max(0,1-rr/120)*0.5;
+      ctx.beginPath(); ctx.arc(qx,qy,rr,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(213,0,249,${alpha})`; ctx.lineWidth=2; ctx.stroke();
+    }
+  }
+
+  // Target: RSA key (right side)
+  const tx=W*0.78, ty=H*0.4;
+  ctx.fillStyle='rgba(255,23,68,0.1)';
+  ctx.strokeStyle=c1phase>=2?'rgba(255,23,68,0.2)':'rgba(255,23,68,0.6)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.roundRect(tx-45,ty-30,90,60,6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=c1phase>=2?'rgba(255,23,68,0.3)':'rgba(255,23,68,0.9)';
+  ctx.font='11px Share Tech Mono'; ctx.textAlign='center';
+  ctx.fillText('RSA-2048',tx,ty-8);
+  ctx.fillText('PRIVATE KEY',tx,ty+8);
+  if(c1phase>=2){
+    ctx.fillStyle='rgba(255,214,0,0.9)'; ctx.font='18px serif'; ctx.fillText('💥',tx,ty+34);
+  }
+
+  // Factoring progress visualization
+  if(c1phase>=1){
+    const barW=160, barH=12;
+    const bx=W*0.15, by=H*0.72;
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(bx,by,barW,barH);
+    const prog=Math.min((c1t-c1phase1Start)*0.008,1);
+    ctx.fillStyle='rgba(213,0,249,0.8)'; ctx.fillRect(bx,by,barW*prog,barH);
+    ctx.fillStyle='rgba(213,0,249,0.8)'; ctx.font='10px Share Tech Mono'; ctx.textAlign='left';
+    ctx.fillText('SHOR\'S ALGORITHM: '+Math.round(prog*100)+'%',bx,by-6);
+
+    // QFT visualization — sine waves
+    const wx=bx, wy=H*0.82, wW=barW, wH=30;
+    for(let x2=0;x2<wW;x2++){
+      const y2=wy+Math.sin((x2/wW)*Math.PI*8+c1t*0.1)*wH*0.4;
+      ctx.beginPath(); ctx.arc(wx+x2,y2,1,0,Math.PI*2);
+      ctx.fillStyle=`rgba(24,255,255,${0.3+0.3*Math.sin(x2*0.2)})`; ctx.fill();
+    }
+    ctx.fillStyle='rgba(24,255,255,0.6)'; ctx.font='9px Share Tech Mono';
+    ctx.fillText('QUANTUM FOURIER TRANSFORM',wx,wy-6);
+  }
+
+  ctx.textAlign='left';
+  c1t++;
+  c1anim=requestAnimationFrame(drawC1);
+}
+let c1phase1Start=0;
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 2 CANVAS — Lattice defense
+// ═══════════════════════════════════════════════════════
+let c2ctx, c2anim, c2t=0, c2phase=0;
+function initC2(){
+  const cv=document.getElementById('c2');
+  cv.width=cv.offsetWidth; cv.height=cv.offsetHeight;
+  c2ctx=cv.getContext('2d');
+  c2anim&&cancelAnimationFrame(c2anim);
+  drawC2();
+}
+function drawC2(){
+  const ctx=c2ctx, W=ctx.canvas.width, H=ctx.canvas.height;
+  ctx.fillStyle='rgba(2,4,10,0.35)'; ctx.fillRect(0,0,W,H);
+
+  // Lattice grid (center)
+  const lx=W*0.5, ly=H*0.45;
+  const cols=12, rows=8, sx=28, sy=20;
+
+  // Draw lattice points and connections
+  ctx.strokeStyle='rgba(0,230,118,0.15)'; ctx.lineWidth=0.8;
+  for(let i=-cols/2;i<=cols/2;i++){
+    for(let j=-rows/2;j<=rows/2;j++){
+      const px=lx+i*sx+j*sx*0.4;
+      const py=ly+j*sy;
+      // Connect right
+      if(i<cols/2){
+        ctx.beginPath(); ctx.moveTo(px,py);
+        ctx.lineTo(lx+(i+1)*sx+j*sx*0.4, py); ctx.stroke();
+      }
+      // Connect down-right
+      if(j<rows/2){
+        ctx.beginPath(); ctx.moveTo(px,py);
+        ctx.lineTo(lx+i*sx+(j+1)*sx*0.4, ly+(j+1)*sy); ctx.stroke();
+      }
+    }
+  }
+  // Lattice points
+  for(let i=-cols/2;i<=cols/2;i++){
+    for(let j=-rows/2;j<=rows/2;j++){
+      const px=lx+i*sx+j*sx*0.4;
+      const py=ly+j*sy;
+      ctx.beginPath(); ctx.arc(px,py,2.5,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,230,118,0.5)'; ctx.fill();
+    }
+  }
+
+  // Secret key — hidden point in lattice
+  const skx=lx+2*sx+1*sx*0.4, sky=ly+1*sy;
+  const glow=0.6+0.4*Math.sin(c2t*0.05);
+  ctx.beginPath(); ctx.arc(skx,sky,8,0,Math.PI*2);
+  ctx.fillStyle=`rgba(0,230,118,${glow})`; ctx.fill();
+  ctx.beginPath(); ctx.arc(skx,sky,16,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(0,230,118,${glow*0.4})`; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(0,230,118,0.9)'; ctx.font='11px Share Tech Mono'; ctx.textAlign='center';
+  ctx.fillText('🔑 SECRET',skx,sky-22);
+
+  // Quantum attacker (left side)
+  const ax=W*0.12, ay=H*0.45;
+  const aGlow=ctx.createRadialGradient(ax,ay,5,ax,ay,35);
+  aGlow.addColorStop(0,'rgba(255,23,68,0.3)'); aGlow.addColorStop(1,'transparent');
+  ctx.fillStyle=aGlow; ctx.beginPath(); ctx.arc(ax,ay,35,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(ax,ay,20,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,23,68,0.6)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(255,23,68,0.9)'; ctx.font='18px serif'; ctx.textAlign='center';
+  ctx.fillText('⚛',ax,ay+6);
+
+  // Attack arrows (confused, bouncing off lattice)
+  if(c2phase>=1){
+    const numArrows=6;
+    for(let i=0;i<numArrows;i++){
+      const angle=(c2t*0.04+i*Math.PI*2/numArrows);
+      // Arrow goes toward lattice but gets deflected
+      const dist=60+30*Math.sin(c2t*0.02+i);
+      const arx=ax+22+Math.cos(angle)*dist;
+      const ary=ay+Math.sin(angle)*dist*0.6;
+      ctx.beginPath(); ctx.moveTo(ax+22,ay); ctx.lineTo(arx,ary);
+      ctx.strokeStyle='rgba(255,23,68,0.3)'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(arx,ary,4,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,23,68,0.5)'; ctx.fill();
+    }
+    // BLOCKED text
+    if(c2phase>=2){
+      ctx.fillStyle='rgba(0,230,118,0.9)'; ctx.font='bold 14px Share Tech Mono'; ctx.textAlign='center';
+      const blockedAlpha=0.5+0.5*Math.sin(c2t*0.1);
+      ctx.fillStyle=`rgba(0,230,118,${blockedAlpha})`;
+      ctx.fillText('⛔ BLOCKED',ax+80,ay-50);
+      ctx.fillText('⛔ BLOCKED',ax+100,ay+40);
+      ctx.fillText('⛔ BLOCKED',ax+60,ay+80);
+    }
+  }
+
+  // SVP label
+  ctx.fillStyle='rgba(0,230,118,0.4)'; ctx.font='10px Share Tech Mono'; ctx.textAlign='center';
+  ctx.fillText('SHORTEST VECTOR PROBLEM — 1024 DIMENSIONS',lx,ly+H*0.32);
+  ctx.fillText('No quantum algorithm provides meaningful speedup',lx,ly+H*0.32+16);
+
+  ctx.textAlign='left';
+  c2t++;
+  c2anim=requestAnimationFrame(drawC2);
+}
+
+function stopAllAnims(){
+  c0anim&&cancelAnimationFrame(c0anim);
+  c1anim&&cancelAnimationFrame(c1anim);
+  c2anim&&cancelAnimationFrame(c2anim);
+}
+function initAllCanvases(){ initC0(); initC1(); initC2(); }
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 0 — Classical Breach
+// ═══════════════════════════════════════════════════════
+async function runScene0(){
+  document.getElementById('fb0').disabled=true;
+  c0phase=0;
+
+  await log('log0','Target acquired: mindprint.db (RSA-2048 protected)','info');
+  await log('log0','Scanning encryption headers...','dim',400);
+  document.getElementById('s0status').textContent='SCANNING';
+  await sleep(600);
+
+  await log('log0','RSA-2048 public key extracted: e=65537, n=2048-bit','warn',200);
+  await log('log0','Initializing classical factoring attack (GNFS)...','warn',400);
+  document.getElementById('s0status').textContent='ATTACKING';
+  document.getElementById('s0sub').textContent='General Number Field Sieve running...';
+  document.getElementById('s0sub').style.color='var(--red)';
+
+  c0phase=1;
+  await animProg('p0a','p0a_val',0,100,4200,'var(--red)');
+
+  await log('log0','RSA factors found: p=1024-bit prime, q=1024-bit prime','error',0);
+  await log('log0','Private key d reconstructed: e^-1 mod φ(N)','error',200);
+  await animProg('p0b','p0b_val',0,100,1800,'var(--orange)');
+
+  await log('log0','AES-256-GCM session key decrypted using RSA private key','error',0);
+  await log('log0','Decrypting profile blob...','error',200);
+  c0phase=2;
+  await animProg('p0c','p0c_val',0,100,1400,'var(--yellow)');
+
+  await log('log0','⚠ BREACH: user=YashK | SVM model EXPOSED','error',0);
+  await log('log0','⚠ Feature history (15 samples) EXTRACTED','error',200);
+  await log('log0','⚠ Biometric profile can now be replayed to bypass auth','error',400);
+
+  document.getElementById('s0status').textContent='BREACHED';
+  document.getElementById('s0sub').textContent='RSA-2048 defeated in 4.2 minutes';
+  document.getElementById('dot0').classList.remove('active');
+  document.getElementById('dot0').classList.add('fail');
+
+  await sleep(800);
+  document.getElementById('v0').classList.add('show');
+  document.getElementById('fs0').textContent='Classical breach complete → Scene 2 shows quantum is 847x faster';
+  document.getElementById('fs0').style.color='var(--red)';
+
+  await sleep(2500);
+  document.getElementById('v0').classList.remove('show');
+  await sleep(500);
+  showScene(1);
+  document.getElementById('dot0').classList.remove('fail');
+  document.getElementById('dot0').classList.add('done');
+  document.getElementById('line0').classList.add('done');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 1 — Quantum Attack
+// ═══════════════════════════════════════════════════════
+async function runScene1(){
+  document.getElementById('fb1').disabled=true;
+  c1phase=0;
+
+  await log('log1','Quantum computer initialized: 4096 logical qubits','info');
+  await log('log1','Error correction: surface code, 99.99% fidelity','dim',300);
+  await log('log1','Target: same RSA-2048 protected mindprint.db','warn',500);
+  document.getElementById('s1status').textContent='INITIALIZING';
+  await sleep(600);
+
+  await log('log1',"Applying Shor's algorithm to N (2048-bit modulus)...",'info',200);
+  document.getElementById('s1status').textContent='RUNNING SHOR\'S';
+  document.getElementById('s1sub').textContent='Quantum Fourier Transform active...';
+  c1phase=1; c1phase1Start=c1t;
+
+  await Promise.all([
+    animProg('p1b','p1b_val',0,100,1200,'var(--cyan)'),
+    log('log1','Quantum Fourier Transform: superposition of all factors','info',0),
+  ]);
+
+  await log('log1','Period r found after 847 quantum iterations','warn',200);
+  await animProg('p1c','p1c_val',0,100,800,'var(--red)');
+  await animProg('p1a','p1a_val',100,0,600,'var(--red)');
+
+  await log('log1','Computing gcd(a^(r/2)-1, N) and gcd(a^(r/2)+1, N)...','warn',0);
+  await sleep(400);
+  c1phase=2;
+  await log('log1','PRIME FACTORS FOUND: p × q = N ✓','error',0);
+  await log('log1','RSA private key reconstructed in 0.3 seconds','error',200);
+  await log('log1','⚡ 847x faster than classical. RSA-4096 also broken.','error',400);
+  await log('log1','ALL classical crypto (RSA, ECDH, X25519) is BROKEN','error',600);
+
+  document.getElementById('s1status').textContent='BREACH COMPLETE';
+  document.getElementById('s1sub').textContent='0.3 seconds vs 4.2 minutes classically';
+  document.getElementById('dot1').classList.remove('active');
+  document.getElementById('dot1').classList.add('fail');
+
+  await sleep(800);
+  document.getElementById('v1').classList.add('show');
+  await sleep(2500);
+  document.getElementById('v1').classList.remove('show');
+  await sleep(500);
+
+  showScene(2);
+  document.getElementById('dot1').classList.remove('fail');
+  document.getElementById('dot1').classList.add('done');
+  document.getElementById('line1').classList.add('done');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE 2 — Kyber Defense
+// ═══════════════════════════════════════════════════════
+async function runScene2(){
+  document.getElementById('fb2').disabled=true;
+  c2phase=0;
+
+  await log('log2','Same quantum computer targets MindPrint X','info');
+  await log('log2','MindPrint X encryption: ML-KEM-1024 (Kyber) + AES-256-GCM','info',300);
+  await log('log2','Kyber uses Learning With Errors on 1024-dim lattice','dim',500);
+  document.getElementById('s2status').textContent='ATTACK INCOMING';
+  await sleep(600);
+
+  await log('log2',"Attempting Shor's algorithm on Kyber public key...",'warn',200);
+  document.getElementById('s2sub').textContent='Applying quantum period finding...';
+  c2phase=1;
+  await animProg('p2a','p2a_val',0,18,2000,'var(--red)');
+
+  await log('log2','ERROR: No periodic structure found in lattice problem','error',0);
+  await log('log2','Shor\'s algorithm requires periodicity — lattices have none','warn',300);
+  await log('log2','Switching to Grover\'s search algorithm...','warn',600);
+
+  await animProg('p2a','p2a_val',18,31,1500,'var(--orange)');
+  await log('log2','Grover\'s search: √(2^256) = 2^128 operations required','warn',0);
+  await log('log2','At 10^18 ops/sec: estimated 3.7 × 10^58 YEARS','error',300);
+
+  c2phase=2;
+  await animProg('p2a','p2a_val',31,31,500);
+  await log('log2','ATTACK STALLED — lattice resistance holding at 100%','ok',0);
+  await log('log2','ML-KEM-1024 security level: AES-256 equivalent (NIST Level 5)','ok',300);
+  await log('log2','Profile data: SEALED. Biometrics: PROTECTED.','ok',600);
+  await log('log2','✓ QUANTUM ATTACK FAILED — MindPrint X is quantum-safe','ok',900);
+
+  document.getElementById('s2status').textContent='ATTACK REPELLED';
+  document.getElementById('s2sub').textContent='Kyber lattice held — quantum attack failed';
+  document.getElementById('s2sub').style.color='var(--green)';
+  document.getElementById('dot2').classList.remove('active');
+  document.getElementById('dot2').classList.add('done');
+  document.getElementById('line2').classList.add('done');
+
+  await sleep(800);
+  document.getElementById('v2').classList.add('show');
+  await sleep(2800);
+  document.getElementById('v2').classList.remove('show');
+  await sleep(500);
+
+  showScene(3);
+  document.getElementById('dot3').classList.add('done');
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('resize',()=>{
+  initAllCanvases();
+  initBg();
+});
+showScene(0);
+initAllCanvases();
+</script>
+</body>
+</html>

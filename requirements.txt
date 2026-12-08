@@ -1,0 +1,8 @@
+# MindPrint X — Server / Web Dashboard dependencies (cloud deploy)
+Flask==3.0.0
+flask-cors==4.0.0
+Werkzeug==3.0.1
+gunicorn==22.0.0
+numpy>=2.0
+scikit-learn>=1.5.2
+cryptography>=42

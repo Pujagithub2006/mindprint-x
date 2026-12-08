@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursor Movement Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .instructions {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 10px;
+        }
+
+        .tracking-area {
+            flex: 1;
+            position: relative;
+            cursor: crosshair;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.1) 75%),
+                        linear-gradient(45deg, rgba(255,255,255,0.1) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.1) 75%);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+
+        .stats-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            min-width: 200px;
+        }
+
+        .stat-item {
+            margin-bottom: 15px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 150px;
+            height: 150px;
+        }
+
+        .progress-ring__circle {
+            stroke: rgba(255, 255, 255, 0.3);
+            fill: transparent;
+            stroke-width: 8;
+        }
+
+        .progress-ring__circle--progress {
+            stroke: white;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.5s;
+        }
+
+        .center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+
+        .status-message {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .trail-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fadeDot 1s forwards;
+        }
+
+        @keyframes fadeDot {
+            to {
+                opacity: 0;
+                transform: scale(2);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🖱️ Cursor Movement Analysis</h1>
+        <div class="instructions">Move your cursor naturally around the area below</div>
+        <div class="timer" id="timer">--</div>
+    </div>
+
+    <div class="tracking-area" id="trackingArea">
+        <div class="stats-panel">
+            <div class="stat-item">
+                <div class="stat-label">Movements</div>
+                <div class="stat-value" id="movements">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Avg Speed</div>
+                <div class="stat-value" id="avgSpeed">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Max Speed</div>
+                <div class="stat-value" id="maxSpeed">0</div>
+            </div>
+        </div>
+
+        <div class="progress-ring">
+            <svg width="150" height="150">
+                <circle class="progress-ring__circle" cx="75" cy="75" r="70"></circle>
+                <circle class="progress-ring__circle progress-ring__circle--progress" cx="75" cy="75" r="70" id="progressCircle"></circle>
+            </svg>
+        </div>
+        
+        <div class="center-text" id="centerText">Ready</div>
+        
+        <div class="status-message" id="statusMessage">Move your cursor to begin</div>
+    </div>
+
+    <script>
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('user_id');
+        const sessionId = urlParams.get('session_id');
+        const duration = parseInt(urlParams.get('duration')) || 30; // Default 30s
+
+        // Tracking variables
+        let isTracking = false;
+        let startTime = 0;
+        let movements = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let lastTime = 0;
+        let totalSpeed = 0;
+        let maxSpeed = 0;
+        let minSpeed = Infinity;
+        let hoverTime = 0;
+        let cursorPath = [];
+        let timeLeft = duration;
+        let timerInterval = null;
+
+        const trackingArea = document.getElementById('trackingArea');
+        const progressCircle = document.getElementById('progressCircle');
+        const circumference = 2 * Math.PI * 70;
+
+        // Start tracking on first mouse move
+        trackingArea.addEventListener('mousemove', function(e) {
+            if (!isTracking) {
+                startTracking();
+            }
+            
+            const currentX = e.clientX;
+            const currentY = e.clientY;
+            const currentTime = Date.now();
+            
+            if (lastX !== 0 && lastY !== 0) {
+                // Calculate distance and speed
+                const distance = Math.sqrt(
+                    Math.pow(currentX - lastX, 2) + 
+                    Math.pow(currentY - lastY, 2)
+                );
+                
+                const timeDiff = (currentTime - lastTime) / 1000; // seconds
+                
+                if (timeDiff > 0 && distance > 1) {
+                    const speed = distance / timeDiff;
+                    
+                    movements++;
+                    totalSpeed += speed;
+                    maxSpeed = Math.max(maxSpeed, speed);
+                    minSpeed = Math.min(minSpeed, speed);
+                    
+                    // Update display
+                    document.getElementById('movements').textContent = movements;
+                    document.getElementById('avgSpeed').textContent = Math.round(totalSpeed / movements);
+                    document.getElementById('maxSpeed').textContent = Math.round(maxSpeed);
+                    
+                    // Create trail dot
+                    createTrailDot(currentX, currentY);
+                }
+            }
+            
+            lastX = currentX;
+            lastY = currentY;
+            lastTime = currentTime;
+        });
+
+        function createTrailDot(x, y) {
+            const dot = document.createElement('div');
+            dot.className = 'trail-dot';
+            dot.style.left = x + 'px';
+            dot.style.top = y + 'px';
+            document.body.appendChild(dot);
+            
+            setTimeout(() => {
+                dot.remove();
+            }, 1000);
+        }
+
+        function startTracking() {
+            isTracking = true;
+            startTime = Date.now();
+            lastTime = startTime;
+            
+            document.getElementById('statusMessage').textContent = 'Tracking in progress...';
+            document.getElementById('centerText').textContent = timeLeft;
+            
+            // Start countdown timer
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                
+                if (timeLeft <= 0) {
+                    finishTracking();
+                } else {
+                    document.getElementById('timer').textContent = timeLeft + 's';
+                    document.getElementById('centerText').textContent = timeLeft;
+                    
+                    // Update progress ring
+                    const progress = 1 - (timeLeft / duration);
+                    const offset = circumference * (1 - progress);
+                    progressCircle.style.strokeDashoffset = offset;
+                }
+            }, 1000);
+        }
+
+        async function finishTracking() {
+            clearInterval(timerInterval);
+            isTracking = false;
+            
+            document.getElementById('statusMessage').textContent = 'Analysis complete!';
+            document.getElementById('centerText').textContent = '✓';
+            
+            const avgSpeed = movements > 0 ? totalSpeed / movements : 0;
+            const actualMinSpeed = minSpeed === Infinity ? 0 : minSpeed;
+            
+            // Prepare data
+            const cursorData = {
+                user_id: userId,
+                session_id: sessionId,
+                avg_speed: Math.round(avgSpeed),
+                max_speed: Math.round(maxSpeed),
+                min_speed: Math.round(actualMinSpeed),
+                movements: movements,
+                hover_time: hoverTime,
+                duration: duration
+            };
+            
+            // Send data to server
+            try {
+                const response = await fetch('/api/cursor/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(cursorData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Notify parent window
+                    if (window.opener) {
+                        window.opener.postMessage({ type: 'cursor_test_complete' }, '*');
+                    }
+                    
+                    // Close popup after 2 seconds
+                    setTimeout(() => {
+                        window.close();
+                    }, 2000);
+                } else {
+                    alert('Error saving cursor data: ' + result.message);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Update timer display
+        document.getElementById('timer').textContent = duration + 's';
+    </script>
+</body>
+</html>
